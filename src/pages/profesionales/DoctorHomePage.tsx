@@ -67,7 +67,10 @@ export const DoctorHomePage: React.FC = () => {
 
       {data && (
         <div className="space-y-4 animate-fade-in-entry">
-          <MetricCard resumen={data.resumen} />
+          <MetricCard
+            resumen={data.resumen}
+            totalProcedimientos={data.procedimientos?.length ?? data.resumen.total_procedimientos}
+          />
 
           {/* Accesos rápidos */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

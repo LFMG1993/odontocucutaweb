@@ -50,10 +50,17 @@ export interface ProcedimientoLiquidado {
   fecha_boleta: string
   clasificacion_factura: string
   garantia: number
+  es_deduccion_laboratorio?: boolean
+  id_trabajo_lab?: number
+  costo_lab?: number
+  pct_lab?: number
+  deduccion_lab?: number
 }
 
 export interface ResumenLiquidacion {
   total_a_liquidar: number
+  total_bruto_procedimientos?: number
+  total_deducciones_laboratorio?: number
   total_procedimientos: number
   total_pacientes_unicos: number
   total_facturado_clinica: number

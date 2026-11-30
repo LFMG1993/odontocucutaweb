@@ -4,13 +4,17 @@ import {
   ClipboardList,
   FileSpreadsheet,
   FileText,
+  FlaskConical,
   Loader2,
   RotateCcw,
   Search,
   X,
 } from 'lucide-react'
 import { createColumnHelper, useTable } from '@tanstack/react-table'
-import { useLiquidaciones } from '@/hooks/profesionales/useLiquidaciones'
+import {
+  useLiquidaciones,
+  type TipoRegistroLiquidacion,
+} from '@/hooks/profesionales/useLiquidaciones'
 import { useDoctorAuthStore } from '@/store/profesionales'
 import { PaginationBar, PeriodoSelector, ProcedimientoCard } from '@/components/profesionales'
 import { SEO } from '@/components/shared'
@@ -38,6 +42,12 @@ const columns = columnHelper.columns([
   columnHelper.accessor('pago_profesional', { header: 'Pago' }),
 ])
 
+function formatSignedCurrency(amount: number): string {
+  const num = Number(amount) || 0
+  if (num < 0) return `-${formatCurrency(Math.abs(num))}`
+  return formatCurrency(num)
+}
+
 export const DoctorLiquidacionesPage: React.FC = () => {
   const {
     data,
@@ -50,8 +60,12 @@ export const DoctorLiquidacionesPage: React.FC = () => {
     setSearchTerm,
     selectedSede,
     setSelectedSede,
+    tipoRegistro,
+    setTipoRegistro,
+    conteosPorTipo,
     filteredProcedimientos,
     sedesDisponibles,
+    totalNetoFiltrado,
   } = useLiquidaciones()
 
   const user = useDoctorAuthStore((state) => state.user)
@@ -79,15 +93,6 @@ export const DoctorLiquidacionesPage: React.FC = () => {
     return user?.nombre_profesional?.trim() || ''
   }, [profile, user])
 
-  const totalFiltrado = useMemo(
-    () =>
-      filteredProcedimientos.reduce(
-        (total, procedimiento) => total + (Number(procedimiento.pago_profesional) || 0),
-        0
-      ),
-    [filteredProcedimientos]
-  )
-
   // Al cambiar los datos volvemos a la primera página para no quedar en un índice inválido
   const cambiarPeriodo = (nuevos: LiquidacionFiltros) => {
     table.resetPageIndex()
@@ -102,6 +107,11 @@ export const DoctorLiquidacionesPage: React.FC = () => {
   const cambiarSede = (sede: string) => {
     table.resetPageIndex()
     setSelectedSede(sede)
+  }
+
+  const cambiarTipoRegistro = (tipo: TipoRegistroLiquidacion) => {
+    table.resetPageIndex()
+    setTipoRegistro(tipo)
   }
 
   const actualizar = () => {
@@ -139,6 +149,9 @@ export const DoctorLiquidacionesPage: React.FC = () => {
     }
   }
 
+  const hayFiltrosActivos =
+    Boolean(searchTerm.trim()) || selectedSede !== 'todas' || tipoRegistro !== 'todos'
+
   return (
     <div className="space-y-4">
       <SEO
@@ -162,9 +175,10 @@ export const DoctorLiquidacionesPage: React.FC = () => {
           onClick={actualizar}
           disabled={loading}
           title="Actualizar datos"
+          aria-label="Actualizar datos"
           className="h-14 w-12 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-600 hover:text-blue-700 hover:border-blue-300 transition-colors disabled:opacity-50"
         >
-          <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-600' : ''}`} />
+          <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-600' : ''}`} aria-hidden="true" />
         </button>
       </div>
 
@@ -172,7 +186,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
       {error && (
         <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-start justify-between gap-3 animate-fade-in-entry">
           <div className="flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" aria-hidden="true" />
             <div>
               <p className="font-bold">Error al cargar las liquidaciones</p>
               <p className="mt-0.5">{error}</p>
@@ -215,8 +229,12 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
                 Estimado a pagar
               </p>
-              <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
-                {formatCurrency(totalFiltrado)}
+              <p
+                className={`text-lg sm:text-xl font-black mt-1 truncate ${
+                  totalNetoFiltrado < 0 ? 'text-red-600' : 'text-emerald-600'
+                }`}
+              >
+                {formatSignedCurrency(totalNetoFiltrado)}
               </p>
               <p className="text-[11px] text-slate-500">según el filtro actual</p>
             </div>
@@ -270,13 +288,17 @@ export const DoctorLiquidacionesPage: React.FC = () => {
           {/* Buscador */}
           <div className="relative">
             <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-              <Search className="w-4 h-4" />
+              <Search className="w-4 h-4" aria-hidden="true" />
             </div>
+            <label htmlFor="buscar-liquidacion" className="sr-only">
+              Buscar paciente, prestación, laboratorio o CUPS
+            </label>
             <input
+              id="buscar-liquidacion"
               type="text"
               value={searchTerm}
               onChange={(e) => cambiarBusqueda(e.target.value)}
-              placeholder="Buscar paciente, prestación o CUPS..."
+              placeholder="Buscar paciente, prestación, laboratorio o CUPS..."
               className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-white border border-slate-200/80 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {searchTerm && (
@@ -285,15 +307,58 @@ export const DoctorLiquidacionesPage: React.FC = () => {
                 aria-label="Limpiar búsqueda"
                 className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
+          </div>
+
+          {/* Filtro rápido por tipo de registro */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => cambiarTipoRegistro('todos')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                tipoRegistro === 'todos'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              Todos ({conteosPorTipo.todos})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => cambiarTipoRegistro('clinicos')}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                tipoRegistro === 'clinicos'
+                  ? 'bg-blue-700 text-white'
+                  : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              Procedimientos ({conteosPorTipo.clinicos})
+            </button>
+
+            <button
+              type="button"
+              onClick={() => cambiarTipoRegistro('laboratorios')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                tipoRegistro === 'laboratorios'
+                  ? 'bg-red-600 text-white'
+                  : conteosPorTipo.laboratorios > 0
+                    ? 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100/70'
+                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Laboratorios ({conteosPorTipo.laboratorios})</span>
+            </button>
           </div>
 
           {/* Filtro por Sedes */}
           {sedesDisponibles.length > 1 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
               <button
+                type="button"
                 onClick={() => cambiarSede('todas')}
                 className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
                   selectedSede === 'todas'
@@ -305,6 +370,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               </button>
               {sedesDisponibles.map((sede) => (
                 <button
+                  type="button"
                   key={sede}
                   onClick={() => cambiarSede(sede)}
                   className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
@@ -319,20 +385,34 @@ export const DoctorLiquidacionesPage: React.FC = () => {
             </div>
           )}
 
-          {/* Listado de Procedimientos */}
+          {/* Listado de Procedimientos y Deducciones */}
           {total > 0 ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2 min-w-0">
-                  <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-                  <span className="truncate">Procedimientos</span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 shrink-0">
+                  {tipoRegistro === 'laboratorios' ? (
+                    <FlaskConical className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                  )}
+                  <span className="truncate">
+                    {tipoRegistro === 'laboratorios'
+                      ? 'Deducciones de laboratorio'
+                      : 'Procedimientos'}
+                  </span>
+                  <span
+                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
+                      tipoRegistro === 'laboratorios'
+                        ? 'bg-red-50 text-red-700 border-red-200'
+                        : 'bg-blue-50 text-blue-700 border-blue-200'
+                    }`}
+                  >
                     {total}
                   </span>
                 </h2>
 
                 <label className="flex items-center gap-1 shrink-0">
-                  <span className="sr-only">Procedimientos por página</span>
+                  <span className="sr-only">Registros por página</span>
                   <select
                     value={pageSize}
                     onChange={(e) => table.setPageSize(Number(e.target.value))}
@@ -362,12 +442,13 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               )}
 
               <div className="space-y-2.5">
-                {filas.map((fila) => (
-                  <ProcedimientoCard
-                    key={fila.original.id_detalle_dl}
-                    procedimiento={fila.original}
-                  />
-                ))}
+                {filas.map((fila) => {
+                  const item = fila.original
+                  const itemKey = item.es_deduccion_laboratorio
+                    ? `lab-${item.id_trabajo_lab ?? item.folio_boleta ?? fila.id}`
+                    : `proc-${item.id_detalle_dl}-${fila.id}`
+                  return <ProcedimientoCard key={itemKey} procedimiento={item} />
+                })}
               </div>
 
               {paginas > 1 && (
@@ -387,14 +468,16 @@ export const DoctorLiquidacionesPage: React.FC = () => {
           ) : (
             <div className="text-center py-10 px-4 bg-white rounded-2xl border border-dashed border-slate-200">
               <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-50 text-slate-400 flex items-center justify-center mb-2">
-                <FileSpreadsheet className="w-6 h-6" />
+                <FileSpreadsheet className="w-6 h-6" aria-hidden="true" />
               </div>
               <p className="text-xs font-bold text-slate-700">
-                No se encontraron procedimientos
+                {tipoRegistro === 'laboratorios'
+                  ? 'No se encontraron deducciones de laboratorio'
+                  : 'No se encontraron procedimientos'}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {searchTerm || selectedSede !== 'todas'
-                  ? 'Intenta ajustar los filtros de búsqueda o sede'
+                {hayFiltrosActivos
+                  ? 'Intenta ajustar los filtros de tipo, búsqueda o sede'
                   : 'No hay registros realizados en el periodo seleccionado'}
               </p>
             </div>

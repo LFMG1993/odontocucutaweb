@@ -12,18 +12,37 @@ export interface LiquidacionExportParams {
 
 interface ResumenExport {
   totalLiquidar: number
-  totalProcedimientos: number
+  totalBruto: number
+  totalDeduccionesLab: number
+  cantidadProcedimientos: number
+  cantidadLaboratorios: number
   pacientesUnicos: number
   desglosePorSede: Array<{ sede: string; total: number }>
 }
 
 const NAVY = '#1e3a8a'
+const RED_TEXT = '#dc2626'
+const RED_BG = '#fef2f2'
 const SLATE_BORDER = '#cbd5e1'
-const CURRENCY_FORMAT = '"$"#,##0'
+const CURRENCY_FORMAT = '"$"#,##0;-"$"#,##0;"$"0'
+const PERCENT_FORMAT = '0.#"%";-0.#"%";"0%"'
 
 function toNumber(value: unknown): number {
   const numeric = Number(value)
   return Number.isFinite(numeric) ? numeric : 0
+}
+
+function isDeduccionLab(procedimiento: ProcedimientoLiquidado): boolean {
+  return (
+    Boolean(procedimiento.es_deduccion_laboratorio) ||
+    toNumber(procedimiento.pago_profesional) < 0
+  )
+}
+
+function formatCurrencySigned(amount: number): string {
+  const num = toNumber(amount)
+  if (num < 0) return `-${formatCurrency(Math.abs(num))}`
+  return formatCurrency(num)
 }
 
 function buildResumen(procedimientos: ProcedimientoLiquidado[]): ResumenExport {
@@ -31,20 +50,36 @@ function buildResumen(procedimientos: ProcedimientoLiquidado[]): ResumenExport {
   const porSede = new Map<string, number>()
 
   let totalLiquidar = 0
+  let totalBruto = 0
+  let totalDeduccionesLab = 0
+  let cantidadProcedimientos = 0
+  let cantidadLaboratorios = 0
 
   for (const procedimiento of procedimientos) {
-    totalLiquidar += toNumber(procedimiento.pago_profesional)
+    const pago = toNumber(procedimiento.pago_profesional)
+    totalLiquidar += pago
+
+    if (isDeduccionLab(procedimiento)) {
+      cantidadLaboratorios += 1
+      totalDeduccionesLab += Math.abs(pago)
+    } else {
+      cantidadProcedimientos += 1
+      totalBruto += pago
+    }
 
     const documento = (procedimiento.paciente_documento || '').trim()
     if (documento) pacientes.add(documento)
 
     const sede = procedimiento.sede || 'Sin sede'
-    porSede.set(sede, (porSede.get(sede) ?? 0) + toNumber(procedimiento.pago_profesional))
+    porSede.set(sede, (porSede.get(sede) ?? 0) + pago)
   }
 
   return {
     totalLiquidar,
-    totalProcedimientos: procedimientos.length,
+    totalBruto,
+    totalDeduccionesLab,
+    cantidadProcedimientos,
+    cantidadLaboratorios,
     pacientesUnicos: pacientes.size,
     desglosePorSede: Array.from(porSede.entries())
       .map(([sede, total]) => ({ sede, total }))
@@ -117,11 +152,23 @@ function abrirPdfEnVisor(blob: Blob, fileName: string, visor: Window | null): vo
 }
 
 /**
- * Porcentaje realmente pagado al profesional sobre la base de cálculo.
- * El backend envía `porcentaje_pagado_paciente` como un valor fijo, así que lo
- * recalculamos comparando la base con el pago profesional.
+ * Porcentaje realmente pagado al profesional sobre la base de cálculo,
+ * o porcentaje de descuento aplicado si es una deducción de laboratorio.
  */
 function calcularPorcentajePagado(procedimiento: ProcedimientoLiquidado): number | null {
+  if (isDeduccionLab(procedimiento)) {
+    if (
+      procedimiento.pct_lab !== undefined &&
+      procedimiento.pct_lab !== null &&
+      Number.isFinite(Number(procedimiento.pct_lab))
+    ) {
+      return -Math.abs(toNumber(procedimiento.pct_lab))
+    }
+    const baseLab = toNumber(procedimiento.base_calculo) || toNumber(procedimiento.costo_lab)
+    if (baseLab <= 0) return null
+    return -Math.abs((toNumber(procedimiento.pago_profesional) / baseLab) * 100)
+  }
+
   const base = toNumber(procedimiento.base_calculo)
   if (base <= 0) return null
   return (toNumber(procedimiento.pago_profesional) / base) * 100
@@ -129,6 +176,9 @@ function calcularPorcentajePagado(procedimiento: ProcedimientoLiquidado): number
 
 function formatPorcentajePagado(porcentaje: number | null): string {
   if (porcentaje === null) return '—'
+  if (porcentaje < 0) {
+    return `-${Math.abs(porcentaje).toLocaleString('es-CO', { maximumFractionDigits: 1 })}%`
+  }
   return `${porcentaje.toLocaleString('es-CO', { maximumFractionDigits: 1 })}%`
 }
 
@@ -170,12 +220,13 @@ const valueCell = (value: string): CellObject => ({
   wrap: true,
 })
 
-const currencyCell = (value: number, bold = false): CellObject => ({
+const currencyCell = (value: number, bold = false, textColor?: string): CellObject => ({
   value,
   type: Number,
   format: CURRENCY_FORMAT,
   align: 'right',
   fontWeight: bold ? 'bold' : undefined,
+  textColor,
 })
 
 const numberCell = (value: number, bold = false): CellObject => ({
@@ -186,22 +237,34 @@ const numberCell = (value: number, bold = false): CellObject => ({
   fontWeight: bold ? 'bold' : undefined,
 })
 
-const textCell = (value: string, align: 'left' | 'center' | 'right' = 'left'): CellObject => ({
+const textCell = (
+  value: string,
+  align: 'left' | 'center' | 'right' = 'left',
+  highlightRed = false
+): CellObject => ({
   value,
   type: String,
   align,
   alignVertical: 'center',
   wrap: true,
+  backgroundColor: highlightRed ? RED_BG : undefined,
   borderColor: SLATE_BORDER,
   borderStyle: 'thin',
 })
 
-const moneyTextCell = (value: number): CellObject => ({
+const moneyTextCell = (
+  value: number,
+  highlightRed = false,
+  bold = false
+): CellObject => ({
   value,
   type: Number,
   format: CURRENCY_FORMAT,
   align: 'right',
   alignVertical: 'center',
+  fontWeight: bold ? 'bold' : undefined,
+  textColor: highlightRed || value < 0 ? RED_TEXT : undefined,
+  backgroundColor: highlightRed ? RED_BG : undefined,
   borderColor: SLATE_BORDER,
   borderStyle: 'thin',
 })
@@ -225,21 +288,24 @@ const totalMoneyCell = (value: number): CellObject => ({
   align: 'right',
   alignVertical: 'center',
   fontWeight: 'bold',
-  textColor: '#0f172a',
+  textColor: value < 0 ? RED_TEXT : '#0f172a',
   backgroundColor: '#e2e8f0',
   borderColor: SLATE_BORDER,
   borderStyle: 'thin',
 })
 
-const percentCell = (porcentaje: number | null): CellObject =>
+const percentCell = (porcentaje: number | null, highlightRed = false): CellObject =>
   porcentaje === null
-    ? textCell('—', 'center')
+    ? textCell('—', 'center', highlightRed)
     : {
         value: Math.round(porcentaje * 10) / 10,
         type: Number,
-        format: '0.#"%"',
+        format: PERCENT_FORMAT,
         align: 'center',
         alignVertical: 'center',
+        fontWeight: highlightRed || porcentaje < 0 ? 'bold' : undefined,
+        textColor: highlightRed || porcentaje < 0 ? RED_TEXT : undefined,
+        backgroundColor: highlightRed ? RED_BG : undefined,
         borderColor: SLATE_BORDER,
         borderStyle: 'thin',
       }
@@ -308,8 +374,23 @@ function buildLiquidacionSheet(
     )
   }
 
-  resumenFila('Total a liquidar', currencyCell(resumen.totalLiquidar, true))
-  resumenFila('Procedimientos', numberCell(resumen.totalProcedimientos))
+  resumenFila('Bruto procedimientos', currencyCell(resumen.totalBruto))
+  resumenFila(
+    'Deducciones de laboratorio',
+    currencyCell(
+      resumen.totalDeduccionesLab > 0 ? -resumen.totalDeduccionesLab : 0,
+      false,
+      resumen.totalDeduccionesLab > 0 ? RED_TEXT : undefined
+    )
+  )
+  resumenFila(
+    'Total a liquidar (Neto)',
+    currencyCell(resumen.totalLiquidar, true, resumen.totalLiquidar < 0 ? RED_TEXT : undefined)
+  )
+  resumenFila('Procedimientos', numberCell(resumen.cantidadProcedimientos))
+  if (resumen.cantidadLaboratorios > 0) {
+    resumenFila('Descuentos de laboratorio', numberCell(resumen.cantidadLaboratorios))
+  }
   resumenFila('Pacientes únicos', numberCell(resumen.pacientesUnicos))
 
   if (resumen.desglosePorSede.length > 0) {
@@ -317,7 +398,7 @@ function buildLiquidacionSheet(
     rows.push(
       filaConSpans(
         { ...headerCell('Sede'), columnSpan: 3 },
-        { ...headerCell('Total a liquidar'), columnSpan: 2 }
+        { ...headerCell('Total a liquidar (Neto)'), columnSpan: 2 }
       )
     )
     for (const item of resumen.desglosePorSede) {
@@ -330,7 +411,7 @@ function buildLiquidacionSheet(
     }
   }
 
-  // Listado de procedimientos, en la misma hoja debajo del resumen
+  // Listado de procedimientos y deducciones, en la misma hoja debajo del resumen
   rows.push([])
   rows.push([])
 
@@ -339,10 +420,10 @@ function buildLiquidacionSheet(
     'Paciente',
     'Documento',
     'Prestación',
-    'CUPS',
+    'CUPS / Ref.',
     'Sede',
     'Convenio',
-    'Tratamiento',
+    'Tratamiento / Lab.',
     'Monto pagado',
     'Base cálculo',
     '% pagado',
@@ -352,22 +433,37 @@ function buildLiquidacionSheet(
   rows.push(headers.map(headerCell))
 
   for (const procedimiento of params.procedimientos) {
+    const esLab = isDeduccionLab(procedimiento)
     const fecha = parseFecha(procedimiento.fecha_realizacion)
+    const cupsORef = procedimiento.codigo_cups || (esLab ? procedimiento.folio_boleta || 'LAB' : '')
+
     rows.push([
       fecha
-        ? { value: fecha, type: Date, format: 'dd/mm/yyyy', align: 'center' }
-        : textCell(formatDateShort(procedimiento.fecha_realizacion), 'center'),
-      textCell(procedimiento.paciente_nombre || ''),
-      textCell(procedimiento.paciente_documento || '', 'center'),
-      textCell(procedimiento.nombre_prestacion || ''),
-      textCell(procedimiento.codigo_cups || '', 'center'),
-      textCell(formatSede(procedimiento.sede)),
-      textCell(procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || ''),
-      textCell(procedimiento.nombre_tratamiento || ''),
-      moneyTextCell(toNumber(procedimiento.monto_pagado_procedimiento)),
-      moneyTextCell(toNumber(procedimiento.base_calculo)),
-      percentCell(calcularPorcentajePagado(procedimiento)),
-      moneyTextCell(toNumber(procedimiento.pago_profesional)),
+        ? {
+            value: fecha,
+            type: Date,
+            format: 'dd/mm/yyyy',
+            align: 'center',
+            backgroundColor: esLab ? RED_BG : undefined,
+            borderColor: SLATE_BORDER,
+            borderStyle: 'thin',
+          }
+        : textCell(formatDateShort(procedimiento.fecha_realizacion), 'center', esLab),
+      textCell(procedimiento.paciente_nombre || '', 'left', esLab),
+      textCell(procedimiento.paciente_documento || '', 'center', esLab),
+      textCell(procedimiento.nombre_prestacion || '', 'left', esLab),
+      textCell(cupsORef, 'center', esLab),
+      textCell(formatSede(procedimiento.sede), 'left', esLab),
+      textCell(procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || '', 'left', esLab),
+      textCell(procedimiento.nombre_tratamiento || '', 'left', esLab),
+      esLab
+        ? textCell('—', 'center', true)
+        : moneyTextCell(toNumber(procedimiento.monto_pagado_procedimiento), false),
+      esLab
+        ? textCell('—', 'center', true)
+        : moneyTextCell(toNumber(procedimiento.base_calculo), false),
+      percentCell(calcularPorcentajePagado(procedimiento), esLab),
+      moneyTextCell(toNumber(procedimiento.pago_profesional), esLab, esLab),
     ])
   }
 
@@ -395,7 +491,7 @@ function buildLiquidacionSheet(
       { width: 30 },
       { width: 15 },
       { width: 38 },
-      { width: 11 },
+      { width: 13 },
       { width: 14 },
       { width: 22 },
       { width: 24 },
@@ -461,21 +557,44 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     { align: 'right' }
   )
 
+  const summaryHead = [
+    'Bruto procedimientos',
+    'Deducciones de laboratorio',
+    'Total a liquidar (Neto)',
+    'Procedimientos',
+    ...(resumen.cantidadLaboratorios > 0 ? ['Desc. lab.'] : []),
+    'Pacientes únicos',
+  ]
+
+  const summaryBody = [
+    formatCurrency(resumen.totalBruto),
+    resumen.totalDeduccionesLab > 0
+      ? `-${formatCurrency(resumen.totalDeduccionesLab)}`
+      : formatCurrency(0),
+    formatCurrencySigned(resumen.totalLiquidar),
+    String(resumen.cantidadProcedimientos),
+    ...(resumen.cantidadLaboratorios > 0 ? [String(resumen.cantidadLaboratorios)] : []),
+    String(resumen.pacientesUnicos),
+  ]
+
   autoTable(doc, {
     startY: 31,
-    head: [['Total a liquidar', 'Procedimientos', 'Pacientes únicos']],
-    body: [
-      [
-        formatCurrency(resumen.totalLiquidar),
-        String(resumen.totalProcedimientos),
-        String(resumen.pacientesUnicos),
-      ],
-    ],
+    head: [summaryHead],
+    body: [summaryBody],
     theme: 'grid',
     margin: { left: margin, right: margin },
-    styles: { fontSize: 9, halign: 'center', cellPadding: 2.2 },
-    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', fontSize: 8 },
+    styles: { fontSize: 8.5, halign: 'center', cellPadding: 2.2 },
+    headStyles: { fillColor: [30, 58, 138], textColor: 255, fontStyle: 'bold', fontSize: 7.5 },
     bodyStyles: { fontStyle: 'bold', textColor: [15, 23, 42] },
+    didParseCell(hookData) {
+      if (hookData.section !== 'body') return
+      if (hookData.column.index === 1 && resumen.totalDeduccionesLab > 0) {
+        hookData.cell.styles.textColor = [220, 38, 38]
+      }
+      if (hookData.column.index === 2 && resumen.totalLiquidar < 0) {
+        hookData.cell.styles.textColor = [220, 38, 38]
+      }
+    },
   })
 
   const afterSummary = (doc as unknown as { lastAutoTable?: { finalY?: number } }).lastAutoTable
@@ -486,7 +605,7 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     doc.setFontSize(7.5)
     doc.setTextColor(71, 85, 105)
     const desglose = resumen.desglosePorSede
-      .map((item) => `${formatSede(item.sede)}: ${formatCurrency(item.total)}`)
+      .map((item) => `${formatSede(item.sede)}: ${formatCurrencySigned(item.total)}`)
       .join('   ·   ')
     const lineas = doc.splitTextToSize(
       `Desglose por sede — ${desglose}`,
@@ -502,7 +621,7 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
       'Paciente',
       'Documento',
       'Prestación',
-      'CUPS',
+      'CUPS / Ref.',
       'Sede',
       'Convenio',
       'Monto pagado',
@@ -512,19 +631,24 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     ],
   ]
 
-  const body = params.procedimientos.map((procedimiento) => [
-    formatFechaTabla(procedimiento.fecha_realizacion),
-    procedimiento.paciente_nombre || '',
-    procedimiento.paciente_documento || '',
-    procedimiento.nombre_prestacion || '',
-    procedimiento.codigo_cups || '',
-    formatSede(procedimiento.sede),
-    procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || '',
-    formatCurrency(procedimiento.monto_pagado_procedimiento),
-    formatCurrency(procedimiento.base_calculo),
-    formatPorcentajePagado(calcularPorcentajePagado(procedimiento)),
-    formatCurrency(procedimiento.pago_profesional),
-  ])
+  const body = params.procedimientos.map((procedimiento) => {
+    const esLab = isDeduccionLab(procedimiento)
+    const cupsORef = procedimiento.codigo_cups || (esLab ? procedimiento.folio_boleta || 'LAB' : '')
+
+    return [
+      formatFechaTabla(procedimiento.fecha_realizacion),
+      procedimiento.paciente_nombre || '',
+      procedimiento.paciente_documento || '',
+      procedimiento.nombre_prestacion || '',
+      cupsORef,
+      formatSede(procedimiento.sede),
+      procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || '',
+      esLab ? '—' : formatCurrency(procedimiento.monto_pagado_procedimiento),
+      esLab ? '—' : formatCurrency(procedimiento.base_calculo),
+      formatPorcentajePagado(calcularPorcentajePagado(procedimiento)),
+      formatCurrencySigned(procedimiento.pago_profesional),
+    ]
+  })
 
   autoTable(doc, {
     startY: cursorY,
@@ -543,16 +667,30 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
       0: { cellWidth: 16, halign: 'center' },
-      1: { cellWidth: 40 },
-      2: { cellWidth: 22, halign: 'center' },
+      1: { cellWidth: 38 },
+      2: { cellWidth: 21, halign: 'center' },
       // La prestación absorbe el ancho restante de la página
-      4: { cellWidth: 14, halign: 'center' },
+      4: { cellWidth: 17, halign: 'center' },
       5: { cellWidth: 18 },
       6: { cellWidth: 24 },
       7: { cellWidth: 21, halign: 'right' },
       8: { cellWidth: 21, halign: 'right' },
       9: { cellWidth: 14, halign: 'center' },
       10: { cellWidth: 22, halign: 'right' },
+    },
+    didParseCell(hookData) {
+      if (hookData.section !== 'body') return
+      const proc = params.procedimientos[hookData.row.index]
+      if (!proc || !isDeduccionLab(proc)) return
+
+      hookData.cell.styles.fillColor = [254, 242, 242]
+      if (hookData.column.index === 7 || hookData.column.index === 8) {
+        hookData.cell.styles.halign = 'center'
+      }
+      if (hookData.column.index === 9 || hookData.column.index === 10) {
+        hookData.cell.styles.textColor = [220, 38, 38]
+        hookData.cell.styles.fontStyle = 'bold'
+      }
     },
     foot: [
       [
@@ -566,12 +704,12 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
         '',
         '',
         '',
-        formatCurrency(resumen.totalLiquidar),
+        formatCurrencySigned(resumen.totalLiquidar),
       ],
     ],
     footStyles: {
       fillColor: [226, 232, 240],
-      textColor: [15, 23, 42],
+      textColor: resumen.totalLiquidar < 0 ? [220, 38, 38] : [15, 23, 42],
       fontStyle: 'bold',
       fontSize: 7,
       halign: 'right',

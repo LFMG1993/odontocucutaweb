@@ -59,7 +59,7 @@ export const routes: RouteObject[] = [
     ],
   },
 
-  // Acceso unificado (profesionales y, a futuro, pacientes)
+  // Acceso unificado
   {
     path: "/login",
     element: <DoctorLoginPage />,
@@ -71,7 +71,7 @@ export const routes: RouteObject[] = [
     errorElement: <NotFoundPage />,
   },
 
-  // Rutas legacy para marcadores y PWAs instaladas previamente
+  // Rutas legacy
   {
     path: "/profesionales/login",
     element: <LegacyRedirect to="/login" />,

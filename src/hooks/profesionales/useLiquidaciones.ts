@@ -2,6 +2,15 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { doctorService } from '@/services/profesionales/doctorService'
 import type { LiquidacionResponse, LiquidacionFiltros, ProcedimientoLiquidado } from '@/types/profesionales'
 
+export type TipoRegistroLiquidacion = 'todos' | 'clinicos' | 'laboratorios'
+
+export function esDeduccionLaboratorio(procedimiento: ProcedimientoLiquidado): boolean {
+  return (
+    Boolean(procedimiento.es_deduccion_laboratorio) ||
+    Number(procedimiento.pago_profesional) < 0
+  )
+}
+
 // Utilidad para obtener el primer y último día del mes en formato YYYY-MM-DD
 export function getDefaultPeriodo(): { desde: string; hasta: string } {
   const now = new Date()
@@ -29,6 +38,7 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
   // Filtros locales en memoria (mobile-friendly)
   const [searchTerm, setSearchTerm] = useState<string>('')
   const [selectedSede, setSelectedSede] = useState<string>('todas')
+  const [tipoRegistro, setTipoRegistro] = useState<TipoRegistroLiquidacion>('todos')
 
   const fetchLiquidaciones = useCallback(async () => {
     setLoading(true)
@@ -71,28 +81,87 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     }
   }, [filtros])
 
-  // Filtrado reactivo de procedimientos
-  const filteredProcedimientos = useMemo<ProcedimientoLiquidado[]>(() => {
+  // Filtrado por sede y búsqueda (antes del filtro por tipo, para mostrar conteos reales en los chips)
+  const procedsSedeYBusqueda = useMemo<ProcedimientoLiquidado[]>(() => {
     const lista = data?.procedimientos
     if (!lista) return []
 
+    const term = searchTerm.trim().toLowerCase()
+
     return lista.filter((proc) => {
-      // Filtro por sede
       if (selectedSede !== 'todas' && proc.sede !== selectedSede) {
         return false
       }
 
-      // Filtro por término de búsqueda
-      if (!searchTerm.trim()) return true
-      const term = searchTerm.toLowerCase()
+      if (!term) return true
       return (
-        proc.paciente_nombre.toLowerCase().includes(term) ||
-        proc.paciente_documento.toLowerCase().includes(term) ||
-        proc.nombre_prestacion.toLowerCase().includes(term) ||
-        proc.codigo_cups.toLowerCase().includes(term)
+        (proc.paciente_nombre || '').toLowerCase().includes(term) ||
+        (proc.paciente_documento || '').toLowerCase().includes(term) ||
+        (proc.nombre_prestacion || '').toLowerCase().includes(term) ||
+        (proc.codigo_cups || '').toLowerCase().includes(term) ||
+        (proc.folio_boleta || '').toLowerCase().includes(term) ||
+        (proc.nombre_tratamiento || '').toLowerCase().includes(term)
       )
     })
   }, [data, selectedSede, searchTerm])
+
+  // Conteos disponibles por tipo según sede y búsqueda actual
+  const conteosPorTipo = useMemo(() => {
+    let clinicos = 0
+    let laboratorios = 0
+    for (const proc of procedsSedeYBusqueda) {
+      if (esDeduccionLaboratorio(proc)) {
+        laboratorios += 1
+      } else {
+        clinicos += 1
+      }
+    }
+    return {
+      todos: procedsSedeYBusqueda.length,
+      clinicos,
+      laboratorios,
+    }
+  }, [procedsSedeYBusqueda])
+
+  // Filtrado reactivo final (sede + búsqueda + tipoRegistro)
+  const filteredProcedimientos = useMemo<ProcedimientoLiquidado[]>(() => {
+    if (tipoRegistro === 'todos') return procedsSedeYBusqueda
+
+    return procedsSedeYBusqueda.filter((proc) => {
+      const esLab = esDeduccionLaboratorio(proc)
+      return tipoRegistro === 'laboratorios' ? esLab : !esLab
+    })
+  }, [procedsSedeYBusqueda, tipoRegistro])
+
+  // Métricas calculadas sobre filteredProcedimientos separando clínicos y laboratorios
+  const metricasFiltradas = useMemo(() => {
+    let cantidadClinicos = 0
+    let cantidadLaboratorios = 0
+    let totalBrutoFiltrado = 0
+    let totalDeduccionesLabFiltrado = 0
+    let totalNetoFiltrado = 0
+
+    for (const proc of filteredProcedimientos) {
+      const pago = Number(proc.pago_profesional) || 0
+      totalNetoFiltrado += pago
+
+      if (esDeduccionLaboratorio(proc)) {
+        cantidadLaboratorios += 1
+        totalDeduccionesLabFiltrado += Math.abs(pago)
+      } else {
+        cantidadClinicos += 1
+        totalBrutoFiltrado += pago
+      }
+    }
+
+    return {
+      cantidadClinicos,
+      cantidadLaboratorios,
+      totalBrutoFiltrado,
+      totalDeduccionesLabFiltrado,
+      totalNetoFiltrado,
+    }
+  }, [filteredProcedimientos])
 
   // Lista de sedes únicas para el filtro
   const sedesDisponibles = useMemo<string[]>(() => {
@@ -116,7 +185,11 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     setSearchTerm,
     selectedSede,
     setSelectedSede,
+    tipoRegistro,
+    setTipoRegistro,
+    conteosPorTipo,
     filteredProcedimientos,
     sedesDisponibles,
+    ...metricasFiltradas,
   }
 }
