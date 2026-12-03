@@ -76,7 +76,7 @@ const footerLinks = {
     { label: "Sedes y Contacto", href: "/contacto" },
     { label: "Sugerencias / PQRS", href: "/contacto#sugerencias" },
     { label: "Blog", href: "/blog" },
-    { label: "Mesa de Ayuda TI", href: "/soporte" },
+    { label: "Centro de Solicitudes", href: "/solicitudes" },
     { label: "Portal Profesionales", href: "/login" },
   ],
 }

@@ -16,6 +16,7 @@ import { SeguridadPacientePage } from "@/pages/SeguridadPacientePage"
 import { DerechosDeberesPage } from "@/pages/DerechosDeberesPage"
 import { ProteccionDatosPage } from "@/pages/ProteccionDatosPage"
 import { SolicitudPublicaPage } from "@/pages/SolicitudPublicaPage"
+import { SolicitudesPublicasPage } from "@/pages/SolicitudesPublicasPage"
 import { SoportePage } from "@/pages/SoportePage"
 import { NotFoundPage } from "@/pages/NotFoundPage"
 import LandingPage2 from "@/pages/Landing2"
@@ -76,6 +77,7 @@ export const routes: RouteObject[] = [
       { path: "blog/:slug", element: <BlogDetallePage /> },
       { path: "contacto", element: <ContactoPage /> },
       { path: "soporte", element: <SoportePage /> },
+      { path: "solicitudes", element: <SolicitudesPublicasPage /> },
       { path: "solicitudes/:slug", element: <SolicitudPublicaPage /> },
 
       // Alias y redirecciones del sitio anterior (WordPress)

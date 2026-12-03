@@ -1,6 +1,7 @@
 import React, {useState, useRef} from 'react'
-import {useSearchParams} from 'react-router-dom'
+import {Link, useSearchParams} from 'react-router-dom'
 import {
+    ArrowLeft,
     RotateCcw,
     AlertCircle,
 } from 'lucide-react'
@@ -71,6 +72,15 @@ export const SoportePage: React.FC = () => {
 
             <div className="container-main">
                 <div className="max-w-4xl mx-auto space-y-6 py-8">
+                    <div>
+                        <Link
+                            to="/solicitudes"
+                            className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 transition-colors"
+                        >
+                            <ArrowLeft className="w-4 h-4" aria-hidden="true"/>
+                            <span>Ver todos los formularios</span>
+                        </Link>
+                    </div>
 
                     {/* Banner de Equipo si fue escaneado por QR */}
                     {catalogos?.equipo && <EquipoBanner equipo={catalogos.equipo}/>}
@@ -108,7 +118,6 @@ export const SoportePage: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Mensaje de Error al Enviar Ticket */}
                     {submitError && (
                         <div
                             className="p-4 rounded-2xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-start gap-3 animate-fade-in-entry shadow-xs">

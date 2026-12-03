@@ -103,9 +103,9 @@ const navLinks: NavItem[] = [
         detail: "Envíanos tus sugerencias o felicitaciones",
       },
       {
-        label: "Mesa de Ayuda TI",
-        href: "/soporte",
-        detail: "Reporte de incidencias técnicas y equipos",
+        label: "Centro de Solicitudes",
+        href: "/solicitudes",
+        detail: "Formularios públicos y Soporte TI en línea",
       },
       {
         label: "Portal Profesionales",

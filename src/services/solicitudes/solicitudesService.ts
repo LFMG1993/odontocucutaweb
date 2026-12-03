@@ -8,6 +8,7 @@ import type {
   FormularioDoctorData,
   FormularioPublicoData,
   FormularioSolicitudResumen,
+  FormulariosPublicosData,
   RadicarSolicitudResponse,
   SolicitudAdjunto,
   SolicitudDetalle,
@@ -98,6 +99,26 @@ function normalizeRespuestasCampos(rawRespuestas: unknown): SolicitudRespuestaCa
 
 export const solicitudesService = {
   // --- Canal Público (sin autenticación) ---
+
+  getFormulariosPublicos: async (area?: string): Promise<FormulariosPublicosData> => {
+    const res = await apiClient.get<ApiResponse<FormulariosPublicosData>>(
+      '/api/v1/solicitudes/publico',
+      {
+        params: area?.trim() ? { area: area.trim() } : undefined,
+        skipAuthRedirect: true,
+      }
+    )
+    const data = res.data?.data
+    if (!data) {
+      throw new Error(
+        res.data?.error || res.data?.message || 'No se pudieron cargar los formularios públicos'
+      )
+    }
+    return {
+      areas: Array.isArray(data.areas) ? data.areas : [],
+      formularios: Array.isArray(data.formularios) ? data.formularios : [],
+    }
+  },
 
   getFormularioPublico: async (slug: string): Promise<FormularioPublicoData> => {
     const res = await apiClient.get<ApiResponse<FormularioPublicoData>>(

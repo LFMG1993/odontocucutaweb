@@ -1,14 +1,17 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   Check,
+  ChevronDown,
   DollarSign,
   FileText,
   Loader2,
   Paperclip,
+  Search,
   Send,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react'
 import { formatFileSize } from '@/utils/formatters'
 import {
@@ -26,15 +29,42 @@ import type {
   SolicitudPrioridad,
   SucursalCatalogo,
 } from '@/types/solicitudes'
+import type { UsuarioDlOption } from '@/types/soporte'
 
 interface DynamicFormRendererProps {
   formulario: FormularioSolicitudDetalle
   sucursales: SucursalCatalogo[]
+  usuarios?: UsuarioDlOption[]
   mode: 'public' | 'doctor'
   solicitantePrefill?: SolicitantePrefill
   isSubmitting: boolean
   serverErrors?: Record<string, string>
   onSubmit: (payload: EnviarSolicitudParams) => Promise<void> | void
+}
+
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
+function findMatchingSucursal(
+  sucursales: SucursalCatalogo[],
+  nombreSucursal?: string | null
+): SucursalCatalogo | undefined {
+  if (!nombreSucursal?.trim() || sucursales.length === 0) return undefined
+  const target = normalizeText(nombreSucursal)
+  if (!target) return undefined
+
+  const exact = sucursales.find((s) => normalizeText(s.nombre) === target)
+  if (exact) return exact
+
+  return sucursales.find((s) => {
+    const candidate = normalizeText(s.nombre)
+    return candidate.includes(target) || target.includes(candidate)
+  })
 }
 
 const PRIORIDAD_OPCIONES: { value: SolicitudPrioridad; label: string; activeClass: string }[] = [
@@ -83,6 +113,7 @@ const FieldError: React.FC<{ message?: string }> = ({ message }) => {
 export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   formulario,
   sucursales,
+  usuarios,
   mode,
   solicitantePrefill,
   isSubmitting,
@@ -93,6 +124,11 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
     () => [...(formulario.campos || [])].sort((a, b) => a.orden - b.orden),
     [formulario.campos]
   )
+
+  const [selectedUsuarioId, setSelectedUsuarioId] = useState<string>('')
+  const [userSearchQuery, setUserSearchQuery] = useState<string>('')
+  const [isUserDropdownOpen, setIsUserDropdownOpen] = useState<boolean>(false)
+  const userDropdownRef = useRef<HTMLDivElement>(null)
 
   const [solicitanteNombre, setSolicitanteNombre] = useState(solicitantePrefill?.nombre ?? '')
   const [solicitanteEmail, setSolicitanteEmail] = useState(solicitantePrefill?.email ?? '')
@@ -110,6 +146,32 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
   const [adjuntosGenerales, setAdjuntosGenerales] = useState<File[]>([])
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({})
   const [clearedServerKeys, setClearedServerKeys] = useState<Record<string, boolean>>({})
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (userDropdownRef.current && !userDropdownRef.current.contains(event.target as Node)) {
+        setIsUserDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const filteredUsuarios = useMemo(() => {
+    if (!usuarios || usuarios.length === 0) return []
+    const q = normalizeText(userSearchQuery)
+    if (!q) return usuarios.slice(0, 8)
+    return usuarios
+      .filter((u) => {
+        const matchName = normalizeText(u.nombre).includes(q)
+        const matchSucursal = u.nombre_sucursal_dl
+          ? normalizeText(u.nombre_sucursal_dl).includes(q)
+          : false
+        const matchEmail = u.email ? normalizeText(u.email).includes(q) : false
+        return matchName || matchSucursal || matchEmail
+      })
+      .slice(0, 10)
+  }, [usuarios, userSearchQuery])
 
   const mergedErrors = useMemo(() => {
     const out: Record<string, string> = {}
@@ -132,6 +194,54 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       return next
     })
     setClearedServerKeys((prev) => (prev[key] ? prev : { ...prev, [key]: true }))
+  }
+
+  const handleSelectUsuario = (user: UsuarioDlOption) => {
+    setSelectedUsuarioId(String(user.id_usuario_dl))
+    setUserSearchQuery(user.nombre)
+    setIsUserDropdownOpen(false)
+
+    setSolicitanteNombre(user.nombre)
+    clearError('solicitante_nombre')
+
+    if (user.email?.trim()) {
+      setSolicitanteEmail(user.email.trim())
+      clearError('solicitante_email')
+    }
+
+    const phone = (user.celular || user.telefono || '').trim()
+    if (phone) {
+      setSolicitanteTelefono(phone)
+      clearError('solicitante_telefono')
+    }
+
+    const matchedSede = findMatchingSucursal(sucursales, user.nombre_sucursal_dl)
+    if (matchedSede) {
+      if (formulario.requiere_sede) {
+        setSedeId(matchedSede.id_sucursal)
+        clearError('sede_id')
+      }
+      const sedeFields = camposOrdenados.filter((c) => c.tipo === 'sede')
+      if (sedeFields.length > 0) {
+        setRespuestas((prev) => {
+          const next = { ...prev }
+          let changed = false
+          for (const campo of sedeFields) {
+            if (!next[campo.campo_key]) {
+              next[campo.campo_key] = matchedSede.id_sucursal
+              changed = true
+            }
+          }
+          return changed ? next : prev
+        })
+        sedeFields.forEach((campo) => clearError(campo.campo_key))
+      }
+    }
+  }
+
+  const handleLimpiarUsuario = () => {
+    setSelectedUsuarioId('')
+    setUserSearchQuery('')
   }
 
   const updateRespuesta = (key: string, value: unknown) => {
@@ -601,7 +711,6 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
-      {/* Honeypot anti-bot para canal público */}
       {mode === 'public' && (
         <div className="hidden" aria-hidden="true">
           <label htmlFor="campo-website">Sitio web</label>
@@ -622,6 +731,110 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
         <h2 className="text-xs font-black uppercase tracking-wider text-slate-500">
           Datos del solicitante
         </h2>
+
+        {usuarios && usuarios.length > 0 && (
+          <div className="relative" ref={userDropdownRef}>
+            <label
+              htmlFor="campo-buscar-usuario"
+              className="block text-xs font-bold text-slate-700 mb-1.5"
+            >
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <Search className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <input
+                id="campo-buscar-usuario"
+                type="text"
+                value={userSearchQuery}
+                onFocus={() => setIsUserDropdownOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setIsUserDropdownOpen(false)
+                  }
+                }}
+                onChange={(e) => {
+                  setUserSearchQuery(e.target.value)
+                  setIsUserDropdownOpen(true)
+                  if (selectedUsuarioId && e.target.value !== solicitanteNombre) {
+                    setSelectedUsuarioId('')
+                  }
+                }}
+                placeholder="Escribe el nombre del colaborador o doctor..."
+                aria-expanded={isUserDropdownOpen}
+                aria-autocomplete="list"
+                className="w-full pl-10 pr-16 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50/70 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 outline-hidden transition-colors"
+              />
+              <div className="absolute inset-y-0 right-0 flex items-center pr-2 gap-1">
+                {userSearchQuery && (
+                  <button
+                    type="button"
+                    onClick={handleLimpiarUsuario}
+                    aria-label="Limpiar búsqueda de usuario"
+                    className="p-1 text-slate-400 hover:text-slate-600 rounded-md hover:bg-slate-200/50 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsUserDropdownOpen((prev) => !prev)}
+                  aria-label="Mostrar lista de usuarios"
+                  className="p-1 text-slate-400 hover:text-slate-600 rounded-md cursor-pointer"
+                >
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {isUserDropdownOpen && (
+              <div
+                role="listbox"
+                aria-label="Usuarios de Dentalink"
+                className="absolute z-30 mt-1.5 w-full bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 max-h-60 overflow-y-auto"
+              >
+                {filteredUsuarios.length > 0 ? (
+                  filteredUsuarios.map((u) => {
+                    const isSelected = String(u.id_usuario_dl) === selectedUsuarioId
+                    const subtitleParts = [
+                      u.nombre_sucursal_dl ? `Sede: ${u.nombre_sucursal_dl}` : null,
+                      u.email || null,
+                    ].filter(Boolean)
+
+                    return (
+                      <button
+                        key={u.id_usuario_dl}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleSelectUsuario(u)}
+                        className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-blue-50 text-blue-700 font-bold'
+                            : 'text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="min-w-0 pr-2">
+                          <p className="truncate font-medium">{u.nombre}</p>
+                          {subtitleParts.length > 0 && (
+                            <p className="text-[11px] text-slate-400 truncate">
+                              {subtitleParts.join(' · ')}
+                            </p>
+                          )}
+                        </div>
+                        {isSelected && <Check className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />}
+                      </button>
+                    )
+                  })
+                ) : (
+                  <div className="px-4 py-3 text-center text-xs text-slate-500">
+                    No se encontró ningún colaborador con ese nombre.
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
@@ -806,7 +1019,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
               id="campo-adjuntos_generales"
               type="file"
               multiple
-              accept={DEFAULT_ALLOWED_EXTS.map((ext) => `.${ext}`).join(',')}
+              accept={DEFAULT_ALLOWED_EXTS.map((ext) => `.${ext.replace(/^\./, '')}`).join(',')}
               onChange={(e) => {
                 handleAdjuntosGeneralesChange(e.target.files)
                 e.target.value = ''

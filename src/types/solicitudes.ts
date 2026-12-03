@@ -1,3 +1,5 @@
+import type { UsuarioDlOption } from '@/types/soporte'
+
 export type SolicitudCampoTipo =
   | 'text'
   | 'textarea'
@@ -51,6 +53,13 @@ export interface FormularioSolicitudResumen {
   requiere_sede: boolean
   permite_adjuntos_generales: boolean
   version_schema?: number
+  ruta_publica?: string
+  url_publica?: string
+}
+
+export interface FormulariosPublicosData {
+  areas: string[]
+  formularios: FormularioSolicitudResumen[]
 }
 
 export interface FormularioSolicitudDetalle extends FormularioSolicitudResumen {
@@ -72,6 +81,7 @@ export interface FormularioPublicoData {
   formulario: FormularioSolicitudDetalle
   catalogos: {
     sucursales: SucursalCatalogo[]
+    usuarios?: UsuarioDlOption[]
   }
 }
 

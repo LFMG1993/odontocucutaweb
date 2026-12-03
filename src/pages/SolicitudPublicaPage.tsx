@@ -13,6 +13,7 @@ import { Button, SEO } from '@/components/shared'
 import { DynamicFormRenderer, SolicitudIcon } from '@/components/solicitudes'
 import { useToast } from '@/components/ui'
 import { solicitudesService } from '@/services/solicitudes'
+import { soporteService } from '@/services/soporte'
 import { getApiErrorMessage, getApiErrorStatus, getApiValidationErrors } from '@/utils/apiErrors'
 import { formatDateTime } from '@/utils/formatters'
 import type {
@@ -20,6 +21,7 @@ import type {
   FormularioPublicoData,
   RadicarSolicitudResponse,
 } from '@/types/solicitudes'
+import type { UsuarioDlOption } from '@/types/soporte'
 
 interface SolicitudPublicaContentProps {
   slug: string
@@ -28,6 +30,7 @@ interface SolicitudPublicaContentProps {
 const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug }) => {
   const toast = useToast()
   const [data, setData] = useState<FormularioPublicoData | null>(null)
+  const [usuarios, setUsuarios] = useState<UsuarioDlOption[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [errorStatus, setErrorStatus] = useState<number>(0)
@@ -46,12 +49,29 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
 
     const cargar = async () => {
       try {
-        const res = await solicitudesService.getFormularioPublico(slug)
-        if (peticion === peticionRef.current) {
-          setData(res)
-          setLoadError(null)
-          setErrorStatus(0)
+        const [formResult, soporteResult] = await Promise.allSettled([
+          solicitudesService.getFormularioPublico(slug),
+          soporteService.getCatalogos(),
+        ])
+
+        if (peticion !== peticionRef.current) return
+
+        if (formResult.status === 'rejected') {
+          throw formResult.reason
         }
+
+        const res = formResult.value
+        const usuariosDl =
+          res.catalogos.usuarios && res.catalogos.usuarios.length > 0
+            ? res.catalogos.usuarios
+            : soporteResult.status === 'fulfilled'
+              ? soporteResult.value.data?.usuarios || []
+              : []
+
+        setData(res)
+        setUsuarios(usuariosDl)
+        setLoadError(null)
+        setErrorStatus(0)
       } catch (err: unknown) {
         if (peticion === peticionRef.current) {
           const status = getApiErrorStatus(err)
@@ -140,6 +160,16 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
 
       <div className="container-main">
         <div className="max-w-3xl mx-auto space-y-6 py-4">
+          <div>
+            <Link
+              to="/solicitudes"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-blue-700 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              <span>Ver todos los formularios</span>
+            </Link>
+          </div>
+
           {loading && (
             <div className="bg-white rounded-3xl p-12 border border-slate-200/80 shadow-xs text-center">
               <div className="w-11 h-11 border-4 border-blue-700 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
@@ -169,9 +199,9 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
                   </Button>
                 )}
                 <Button variant="outline" asChild>
-                  <Link to="/">
+                  <Link to="/solicitudes">
                     <ArrowLeft className="w-4 h-4 mr-2" aria-hidden="true" />
-                    Volver al inicio
+                    Ver formularios disponibles
                   </Link>
                 </Button>
               </div>
@@ -238,7 +268,7 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
                   Enviar otra solicitud
                 </Button>
                 <Button variant="outline" asChild>
-                  <Link to="/">Volver al inicio</Link>
+                  <Link to="/solicitudes">Ver otros formularios</Link>
                 </Button>
               </div>
             </div>
@@ -276,6 +306,7 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
                 key={`${formulario.slug}-${formResetKey}`}
                 formulario={formulario}
                 sucursales={data.catalogos.sucursales || []}
+                usuarios={usuarios}
                 mode="public"
                 isSubmitting={isSubmitting}
                 serverErrors={serverErrors}

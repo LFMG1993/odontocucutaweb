@@ -9,6 +9,7 @@ import {
   Headphones,
   HeartPulse,
   Laptop,
+  LayoutGrid,
   Mail,
   MessageSquare,
   ShieldCheck,
@@ -73,6 +74,9 @@ export const SolicitudIcon: React.FC<SolicitudIconProps> = ({ icono, className =
   }
   if (key.includes('clipboard')) {
     return <ClipboardCheck className={className} aria-hidden="true" />
+  }
+  if (key.includes('grid') || key.includes('checks')) {
+    return <LayoutGrid className={className} aria-hidden="true" />
   }
   return <FileText className={className} aria-hidden="true" />
 }

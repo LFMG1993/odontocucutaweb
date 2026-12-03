@@ -20,7 +20,7 @@ export const soporteService = {
 
     const response = await apiClient.get<SoportePublicoFormDataResponse>(
       '/api/soporte/publico',
-      { params }
+      { params, skipAuthRedirect: true }
     )
     return response.data
   },
@@ -64,7 +64,8 @@ export const soporteService = {
     // apiClient maneja automáticamente FormData sin sobrescribir Content-Type (para que el browser agregue boundary)
     const response = await apiClient.post<CrearTicketResponse>(
       '/api/soporte/publico',
-      formData
+      formData,
+      { skipAuthRedirect: true }
     )
     return response.data
   },
