@@ -6,9 +6,7 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  ArrowLeft,
   Stethoscope,
-  ShieldCheck,
   KeyRound,
   Smartphone,
 } from 'lucide-react'
@@ -251,22 +249,6 @@ export const DoctorLoginPage: React.FC = () => {
         title="Acceso | Odontocúcuta"
         description="Ingresa a tu cuenta de Odontocúcuta. Acceso para profesionales y pacientes."
       />
-
-      {/* Header móvil con link de retorno */}
-      <header className="max-w-4xl w-full mx-auto flex items-center justify-between pt-2">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors py-1.5 px-3 rounded-full hover:bg-slate-200/60"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Sitio Web</span>
-        </Link>
-
-        <div className="flex items-center gap-1 text-[11px] font-medium text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
-          <span>Acceso Seguro</span>
-        </div>
-      </header>
 
       {/* Contenedor central del formulario */}
       <main className="max-w-md w-full mx-auto my-auto py-8">

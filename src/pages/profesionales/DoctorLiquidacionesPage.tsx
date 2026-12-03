@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   FileText,
   FlaskConical,
+  Info,
   Loader2,
   RotateCcw,
   Search,
@@ -12,11 +13,18 @@ import {
 } from 'lucide-react'
 import { createColumnHelper, useTable } from '@tanstack/react-table'
 import {
+  esDeduccionLaboratorio,
+  esYaLiquidadoAnteriormente,
   useLiquidaciones,
   type TipoRegistroLiquidacion,
 } from '@/hooks/profesionales/useLiquidaciones'
 import { useDoctorAuthStore } from '@/store/profesionales'
-import { PaginationBar, PeriodoSelector, ProcedimientoCard } from '@/components/profesionales'
+import {
+  PaginationBar,
+  PeriodoEstadoBadge,
+  PeriodoSelector,
+  ProcedimientoCard,
+} from '@/components/profesionales'
 import { SEO } from '@/components/shared'
 import { formatCurrency, formatSede } from '@/utils/formatters'
 import {
@@ -34,11 +42,23 @@ const columnHelper = createColumnHelper<typeof featuresTablaPaginada, Procedimie
 
 const columns = columnHelper.columns([
   columnHelper.accessor('fecha_realizacion', { header: 'Fecha' }),
-  columnHelper.accessor('paciente_nombre', { header: 'Paciente' }),
-  columnHelper.accessor('paciente_documento', { header: 'Documento' }),
+  columnHelper.accessor((row) => row.paciente_nombre ?? '', {
+    id: 'paciente_nombre',
+    header: 'Paciente',
+  }),
+  columnHelper.accessor((row) => row.paciente_documento ?? '', {
+    id: 'paciente_documento',
+    header: 'Documento',
+  }),
   columnHelper.accessor('nombre_prestacion', { header: 'Prestación' }),
-  columnHelper.accessor('codigo_cups', { header: 'CUPS' }),
-  columnHelper.accessor('sede', { header: 'Sede' }),
+  columnHelper.accessor((row) => row.codigo_cups ?? '', {
+    id: 'codigo_cups',
+    header: 'CUPS',
+  }),
+  columnHelper.accessor((row) => row.sede ?? '', {
+    id: 'sede',
+    header: 'Sede',
+  }),
   columnHelper.accessor('pago_profesional', { header: 'Pago' }),
 ])
 
@@ -65,6 +85,11 @@ export const DoctorLiquidacionesPage: React.FC = () => {
     conteosPorTipo,
     filteredProcedimientos,
     sedesDisponibles,
+    totalActivosPeriodo,
+    totalYaLiquidadosPeriodo,
+    cantidadClinicos,
+    cantidadLaboratorios,
+    cantidadAnteriores,
     totalNetoFiltrado,
   } = useLiquidaciones()
 
@@ -152,6 +177,9 @@ export const DoctorLiquidacionesPage: React.FC = () => {
   const hayFiltrosActivos =
     Boolean(searchTerm.trim()) || selectedSede !== 'todas' || tipoRegistro !== 'todos'
 
+  const activosFiltradosCount = cantidadClinicos + cantidadLaboratorios
+  const mostrarTabAnteriores = totalYaLiquidadosPeriodo > 0 || conteosPorTipo.anteriores > 0
+
   return (
     <div className="space-y-4">
       <SEO
@@ -168,15 +196,16 @@ export const DoctorLiquidacionesPage: React.FC = () => {
 
       {/* Selector de periodo + actualización */}
       <div className="flex items-center gap-2">
-        <div className="flex-1">
+        <div className="flex-1 min-w-0">
           <PeriodoSelector filtros={filtros} onChange={cambiarPeriodo} />
         </div>
         <button
+          type="button"
           onClick={actualizar}
           disabled={loading}
           title="Actualizar datos"
           aria-label="Actualizar datos"
-          className="h-14 w-12 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-600 hover:text-blue-700 hover:border-blue-300 transition-colors disabled:opacity-50"
+          className="h-14 w-12 shrink-0 rounded-2xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-600 hover:text-blue-700 hover:border-blue-300 transition-colors disabled:opacity-50"
         >
           <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-600' : ''}`} aria-hidden="true" />
         </button>
@@ -193,6 +222,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
             </div>
           </div>
           <button
+            type="button"
             onClick={actualizar}
             className="px-2.5 py-1 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition-colors shrink-0"
           >
@@ -211,18 +241,31 @@ export const DoctorLiquidacionesPage: React.FC = () => {
 
       {data && (
         <div className="space-y-4 animate-fade-in-entry">
+          {/* Estado oficial de cierre del periodo */}
+          <PeriodoEstadoBadge periodo={data.periodo} />
+
           {/* Resumen del filtro actual */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
               <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
-                Procedimientos
+                {tipoRegistro === 'anteriores' ? 'Ya liquidados antes' : 'Procedimientos'}
               </p>
               <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                {filteredProcedimientos.length}
+                {tipoRegistro === 'anteriores' ? cantidadAnteriores : activosFiltradosCount}
               </p>
               <p className="text-[11px] text-slate-500">
-                de {data.procedimientos?.length ?? 0} registros
+                {tipoRegistro === 'anteriores'
+                  ? 'registros informativos ($ 0)'
+                  : `de ${totalActivosPeriodo} registros`}
               </p>
+              {tipoRegistro !== 'anteriores' && cantidadAnteriores > 0 && (
+                <p className="text-[10px] font-medium text-blue-700 mt-0.5">
+                  + {cantidadAnteriores}{' '}
+                  {cantidadAnteriores === 1
+                    ? 'ya liquidado antes'
+                    : 'ya liquidados antes'}
+                </p>
+              )}
             </div>
 
             <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
@@ -303,6 +346,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
             />
             {searchTerm && (
               <button
+                type="button"
                 onClick={() => cambiarBusqueda('')}
                 aria-label="Limpiar búsqueda"
                 className="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600"
@@ -352,6 +396,21 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Laboratorios ({conteosPorTipo.laboratorios})</span>
             </button>
+
+            {mostrarTabAnteriores && (
+              <button
+                type="button"
+                onClick={() => cambiarTipoRegistro('anteriores')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors shrink-0 ${
+                  tipoRegistro === 'anteriores'
+                    ? 'bg-slate-800 text-white'
+                    : 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100/70'
+                }`}
+              >
+                <Info className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ya liquidados en meses anteriores ({conteosPorTipo.anteriores})</span>
+              </button>
+            )}
           </div>
 
           {/* Filtro por Sedes */}
@@ -392,13 +451,17 @@ export const DoctorLiquidacionesPage: React.FC = () => {
                 <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2 min-w-0">
                   {tipoRegistro === 'laboratorios' ? (
                     <FlaskConical className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+                  ) : tipoRegistro === 'anteriores' ? (
+                    <Info className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                   ) : (
                     <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
                   )}
                   <span className="truncate">
                     {tipoRegistro === 'laboratorios'
                       ? 'Deducciones de laboratorio'
-                      : 'Procedimientos'}
+                      : tipoRegistro === 'anteriores'
+                        ? 'Ya liquidados en meses anteriores'
+                        : 'Procedimientos'}
                   </span>
                   <span
                     className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
@@ -444,9 +507,11 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               <div className="space-y-2.5">
                 {filas.map((fila) => {
                   const item = fila.original
-                  const itemKey = item.es_deduccion_laboratorio
+                  const itemKey = esDeduccionLaboratorio(item)
                     ? `lab-${item.id_trabajo_lab ?? item.folio_boleta ?? fila.id}`
-                    : `proc-${item.id_detalle_dl}-${fila.id}`
+                    : esYaLiquidadoAnteriormente(item)
+                      ? `prev-${item.id_detalle_dl}-${fila.id}`
+                      : `proc-${item.id_detalle_dl}-${fila.id}`
                   return <ProcedimientoCard key={itemKey} procedimiento={item} />
                 })}
               </div>
@@ -473,7 +538,9 @@ export const DoctorLiquidacionesPage: React.FC = () => {
               <p className="text-xs font-bold text-slate-700">
                 {tipoRegistro === 'laboratorios'
                   ? 'No se encontraron deducciones de laboratorio'
-                  : 'No se encontraron procedimientos'}
+                  : tipoRegistro === 'anteriores'
+                    ? 'No se encontraron procedimientos ya liquidados anteriormente'
+                    : 'No se encontraron procedimientos'}
               </p>
               <p className="text-[11px] text-slate-400 mt-0.5">
                 {hayFiltrosActivos

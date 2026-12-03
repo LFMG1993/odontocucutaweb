@@ -10,6 +10,9 @@ interface SEOProps {
     noIndex?: boolean;
 }
 
+const getSedeLocality = (sede: SedeConfig) =>
+    sede.id === 'pamplona' ? 'Pamplona' : 'Cúcuta';
+
 const buildOpeningHours = (sede: SedeConfig) =>
     sede.horarios.map((rango) =>
         rango.bloques.map((bloque) => ({
@@ -33,7 +36,7 @@ const buildBranchSchema = (sede: SedeConfig) => ({
     'address': {
         '@type': 'PostalAddress',
         'streetAddress': sede.direccion,
-        'addressLocality': 'Cúcuta',
+        'addressLocality': getSedeLocality(sede),
         'addressRegion': 'Norte de Santander',
         'addressCountry': 'CO',
     },
@@ -113,7 +116,7 @@ export const SEO = ({ title, description, keywords, canonicalUrl, ogImage, noInd
             'address': {
                 '@type': 'PostalAddress',
                 'streetAddress': sede.direccion,
-                'addressLocality': 'Cúcuta',
+                'addressLocality': getSedeLocality(sede),
                 'addressRegion': 'Norte de Santander',
                 'addressCountry': 'CO',
             },

@@ -9,12 +9,20 @@ function ScrollToTop() {
 
   useEffect(() => {
     if (hash) {
-      const el = document.getElementById(hash.slice(1))
-      if (el) {
+      const targetId = hash.slice(1)
+      const scrollToTarget = () => {
+        const el = document.getElementById(targetId)
+        if (!el) return false
         el.scrollIntoView({ behavior: "smooth" })
-        return
+        return true
       }
+
+      if (scrollToTarget()) return
+
+      const timer = window.setTimeout(scrollToTarget, 60)
+      return () => window.clearTimeout(timer)
     }
+
     window.scrollTo(0, 0)
   }, [pathname, hash])
 

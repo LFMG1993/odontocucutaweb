@@ -1,10 +1,22 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { doctorService } from '@/services/profesionales/doctorService'
-import type { LiquidacionResponse, LiquidacionFiltros, ProcedimientoLiquidado } from '@/types/profesionales'
+import type {
+  LiquidacionResponse,
+  LiquidacionFiltros,
+  ProcedimientoLiquidado,
+} from '@/types/profesionales'
 
-export type TipoRegistroLiquidacion = 'todos' | 'clinicos' | 'laboratorios'
+export type TipoRegistroLiquidacion = 'todos' | 'clinicos' | 'laboratorios' | 'anteriores'
+
+export function esYaLiquidadoAnteriormente(procedimiento: ProcedimientoLiquidado): boolean {
+  return (
+    Boolean(procedimiento.ya_liquidado_anteriormente) ||
+    procedimiento.estado_liquidacion?.codigo === 'YA_LIQUIDADO_ANTERIORMENTE'
+  )
+}
 
 export function esDeduccionLaboratorio(procedimiento: ProcedimientoLiquidado): boolean {
+  if (esYaLiquidadoAnteriormente(procedimiento)) return false
   return (
     Boolean(procedimiento.es_deduccion_laboratorio) ||
     Number(procedimiento.pago_profesional) < 0
@@ -40,45 +52,51 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
   const [selectedSede, setSelectedSede] = useState<string>('todas')
   const [tipoRegistro, setTipoRegistro] = useState<TipoRegistroLiquidacion>('todos')
 
+  const peticionRef = useRef(0)
+
   const fetchLiquidaciones = useCallback(async () => {
+    const peticion = ++peticionRef.current
     setLoading(true)
     setError(null)
     try {
       const response = await doctorService.getLiquidaciones(filtros)
-      setData(response)
+      if (peticion === peticionRef.current) {
+        setData(response)
+      }
     } catch (err: unknown) {
-      console.error('Error cargando liquidaciones:', err)
-      const msg = err instanceof Error ? err.message : 'Error al obtener la liquidación del periodo'
-      setError(msg)
+      if (peticion === peticionRef.current) {
+        console.error('Error cargando liquidaciones:', err)
+        const msg = err instanceof Error ? err.message : 'Error al obtener la liquidación del periodo'
+        setError(msg)
+      }
     } finally {
-      setLoading(false)
+      if (peticion === peticionRef.current) {
+        setLoading(false)
+      }
     }
   }, [filtros])
 
   useEffect(() => {
-    let isMounted = true
+    const peticion = ++peticionRef.current
     const load = async () => {
       try {
         const response = await doctorService.getLiquidaciones(filtros)
-        if (isMounted) {
+        if (peticion === peticionRef.current) {
           setData(response)
           setError(null)
         }
       } catch (err: unknown) {
-        if (isMounted) {
+        if (peticion === peticionRef.current) {
           const msg = err instanceof Error ? err.message : 'Error al obtener la liquidación'
           setError(msg)
         }
       } finally {
-        if (isMounted) {
+        if (peticion === peticionRef.current) {
           setLoading(false)
         }
       }
     }
-    load()
-    return () => {
-      isMounted = false
-    }
+    void load()
   }, [filtros])
 
   // Filtrado por sede y búsqueda (antes del filtro por tipo, para mostrar conteos reales en los chips)
@@ -100,7 +118,8 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
         (proc.nombre_prestacion || '').toLowerCase().includes(term) ||
         (proc.codigo_cups || '').toLowerCase().includes(term) ||
         (proc.folio_boleta || '').toLowerCase().includes(term) ||
-        (proc.nombre_tratamiento || '').toLowerCase().includes(term)
+        (proc.nombre_tratamiento || '').toLowerCase().includes(term) ||
+        (proc.estado_liquidacion?.etiqueta || '').toLowerCase().includes(term)
       )
     })
   }, [data, selectedSede, searchTerm])
@@ -109,8 +128,11 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
   const conteosPorTipo = useMemo(() => {
     let clinicos = 0
     let laboratorios = 0
+    let anteriores = 0
     for (const proc of procedsSedeYBusqueda) {
-      if (esDeduccionLaboratorio(proc)) {
+      if (esYaLiquidadoAnteriormente(proc)) {
+        anteriores += 1
+      } else if (esDeduccionLaboratorio(proc)) {
         laboratorios += 1
       } else {
         clinicos += 1
@@ -120,6 +142,7 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
       todos: procedsSedeYBusqueda.length,
       clinicos,
       laboratorios,
+      anteriores,
     }
   }, [procedsSedeYBusqueda])
 
@@ -128,15 +151,17 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     if (tipoRegistro === 'todos') return procedsSedeYBusqueda
 
     return procedsSedeYBusqueda.filter((proc) => {
-      const esLab = esDeduccionLaboratorio(proc)
-      return tipoRegistro === 'laboratorios' ? esLab : !esLab
+      if (tipoRegistro === 'anteriores') return esYaLiquidadoAnteriormente(proc)
+      if (tipoRegistro === 'laboratorios') return esDeduccionLaboratorio(proc)
+      return !esYaLiquidadoAnteriormente(proc) && !esDeduccionLaboratorio(proc)
     })
   }, [procedsSedeYBusqueda, tipoRegistro])
 
-  // Métricas calculadas sobre filteredProcedimientos separando clínicos y laboratorios
+  // Métricas calculadas sobre filteredProcedimientos separando clínicos, laboratorios e informativos
   const metricasFiltradas = useMemo(() => {
     let cantidadClinicos = 0
     let cantidadLaboratorios = 0
+    let cantidadAnteriores = 0
     let totalBrutoFiltrado = 0
     let totalDeduccionesLabFiltrado = 0
     let totalNetoFiltrado = 0
@@ -145,7 +170,9 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
       const pago = Number(proc.pago_profesional) || 0
       totalNetoFiltrado += pago
 
-      if (esDeduccionLaboratorio(proc)) {
+      if (esYaLiquidadoAnteriormente(proc)) {
+        cantidadAnteriores += 1
+      } else if (esDeduccionLaboratorio(proc)) {
         cantidadLaboratorios += 1
         totalDeduccionesLabFiltrado += Math.abs(pago)
       } else {
@@ -157,11 +184,34 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     return {
       cantidadClinicos,
       cantidadLaboratorios,
+      cantidadAnteriores,
       totalBrutoFiltrado,
       totalDeduccionesLabFiltrado,
       totalNetoFiltrado,
     }
   }, [filteredProcedimientos])
+
+  // Conteos totales del periodo (excluyendo informativos ya liquidados en meses anteriores)
+  const { totalActivosPeriodo, totalYaLiquidadosPeriodo } = useMemo(() => {
+    if (!data) {
+      return { totalActivosPeriodo: 0, totalYaLiquidadosPeriodo: 0 }
+    }
+    const lista = data.procedimientos ?? []
+    let activos = 0
+    let yaLiquidadosEnLista = 0
+    for (const proc of lista) {
+      if (esYaLiquidadoAnteriormente(proc)) {
+        yaLiquidadosEnLista += 1
+      } else {
+        activos += 1
+      }
+    }
+    return {
+      totalActivosPeriodo: lista.length > 0 ? activos : data.resumen.total_procedimientos,
+      totalYaLiquidadosPeriodo:
+        data.resumen.total_ya_liquidados_periodo_anterior ?? yaLiquidadosEnLista,
+    }
+  }, [data])
 
   // Lista de sedes únicas para el filtro
   const sedesDisponibles = useMemo<string[]>(() => {
@@ -190,6 +240,8 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     conteosPorTipo,
     filteredProcedimientos,
     sedesDisponibles,
+    totalActivosPeriodo,
+    totalYaLiquidadosPeriodo,
     ...metricasFiltradas,
   }
 }

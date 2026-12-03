@@ -230,11 +230,18 @@ export const apiClient = {
     })
   },
 
-  downloadFile: async (endpoint: string, params?: RequestConfig['params']): Promise<Blob> => {
+  downloadFile: async (
+    endpoint: string,
+    params?: RequestConfig['params'],
+    config?: Pick<RequestConfig, 'skipAuthRedirect' | 'signal' | 'headers'>
+  ): Promise<Blob> => {
     const res = await request<Blob>(endpoint, {
       method: 'GET',
       params,
       responseType: 'blob',
+      signal: config?.signal,
+      headers: config?.headers,
+      skipAuthRedirect: config?.skipAuthRedirect,
     })
     return res.data
   },

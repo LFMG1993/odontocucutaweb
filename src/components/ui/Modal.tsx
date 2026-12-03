@@ -28,6 +28,10 @@ export interface ModalProps {
   hideCloseButton?: boolean
   /** Permite cerrar al pulsar el fondo (por defecto sí) */
   closeOnBackdrop?: boolean
+  /** Permite cerrar al pulsar la tecla Escape (por defecto sí) */
+  closeOnEscape?: boolean
+  /** Centra el diálogo verticalmente también en móvil (por defecto sheet inferior en móvil) */
+  centered?: boolean
   /** Etiqueta accesible cuando no hay título visible */
   ariaLabel?: string
 }
@@ -48,6 +52,8 @@ export const Modal: FC<ModalProps> = ({
   footer,
   hideCloseButton = false,
   closeOnBackdrop = true,
+  closeOnEscape = true,
+  centered = false,
   ariaLabel,
 }) => {
   const titleId = useId()
@@ -69,6 +75,7 @@ export const Modal: FC<ModalProps> = ({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (!closeOnEscape) return
         event.stopPropagation()
         onCloseRef.current()
         return
@@ -98,14 +105,18 @@ export const Modal: FC<ModalProps> = ({
       document.removeEventListener('keydown', onKeyDown)
       focoAnterior?.focus()
     }
-  }, [open])
+  }, [open, closeOnEscape])
 
   if (!open) return null
 
   const mostrarCabecera = Boolean(icon || title || description || !hideCloseButton)
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div
+      className={`fixed inset-0 z-[90] flex justify-center ${
+        centered ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'
+      }`}
+    >
       <div
         className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
         onClick={closeOnBackdrop ? onClose : undefined}
@@ -120,7 +131,9 @@ export const Modal: FC<ModalProps> = ({
         aria-describedby={description ? descriptionId : undefined}
         aria-label={title ? undefined : ariaLabel}
         tabIndex={-1}
-        className={`relative w-full ${TAMANOS[size]} bg-white rounded-t-3xl sm:rounded-2xl border border-slate-100 shadow-2xl outline-none max-h-[92vh] overflow-y-auto animate-fade-in-entry`}
+        className={`relative w-full ${TAMANOS[size]} bg-white ${
+          centered ? 'rounded-2xl' : 'rounded-t-3xl sm:rounded-2xl'
+        } border border-slate-100 shadow-2xl outline-none max-h-[92vh] overflow-y-auto animate-fade-in-entry`}
       >
         <div className="p-5 space-y-4">
           {mostrarCabecera && (

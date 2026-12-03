@@ -10,9 +10,15 @@ import {
   type ReactNode,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertTriangle, CheckCircle2, Info, X, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, RefreshCw, X, XCircle } from 'lucide-react'
 
 export type ToastVariant = 'success' | 'error' | 'info' | 'warning'
+
+export interface ToastAction {
+  label: string
+  loadingLabel?: string
+  onClick: () => void | Promise<void>
+}
 
 export interface ToastOptions {
   message: string
@@ -20,6 +26,14 @@ export interface ToastOptions {
   variant?: ToastVariant
   /** Milisegundos antes de cerrarse solo. `0` lo mantiene abierto. */
   duration?: number
+  /** Acción opcional dentro del toast (ej. botón de actualización). */
+  action?: ToastAction
+  /** Etiqueta opcional para cerrar/posponer junto al botón de acción. */
+  dismissLabel?: string
+  /** Mantiene el toast anclado sin que otros avisos lo desplacen de la cola. */
+  pinned?: boolean
+  /** Callback ejecutado cuando el toast se cierra manualmente o expira. */
+  onDismiss?: () => void
 }
 
 interface ToastItem {
@@ -28,6 +42,9 @@ interface ToastItem {
   title?: string
   variant: ToastVariant
   duration: number
+  action?: ToastAction
+  dismissLabel?: string
+  pinned?: boolean
 }
 
 export interface ToastApi {
@@ -80,6 +97,18 @@ interface TarjetaProps {
 const ToastCard: FC<TarjetaProps> = ({ toast, onDismiss }) => {
   const Icono = ICONOS[toast.variant]
   const estilos = ESTILOS[toast.variant]
+  const [isActionPending, setIsActionPending] = useState(false)
+
+  const handleActionClick = async () => {
+    if (!toast.action || isActionPending) return
+    setIsActionPending(true)
+    try {
+      await toast.action.onClick()
+    } catch (err) {
+      console.error('Error al ejecutar la acción del toast:', err)
+      setIsActionPending(false)
+    }
+  }
 
   return (
     <div
@@ -104,27 +133,61 @@ const ToastCard: FC<TarjetaProps> = ({ toast, onDismiss }) => {
         >
           {toast.message}
         </p>
+
+        {toast.action && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleActionClick()}
+              disabled={isActionPending}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1D358E] hover:bg-[#15276b] text-white text-[11px] font-bold shadow-xs transition-colors disabled:opacity-70 cursor-pointer"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${isActionPending ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+              <span>
+                {isActionPending
+                  ? (toast.action.loadingLabel ?? 'Cargando...')
+                  : toast.action.label}
+              </span>
+            </button>
+
+            {toast.dismissLabel && !isActionPending && (
+              <button
+                type="button"
+                onClick={() => onDismiss(toast.id)}
+                className="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+              >
+                {toast.dismissLabel}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <button
-        type="button"
-        onClick={() => onDismiss(toast.id)}
-        aria-label="Cerrar notificación"
-        className="w-6 h-6 -mr-1 -mt-0.5 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0"
-      >
-        <X className="w-3.5 h-3.5" aria-hidden="true" />
-      </button>
+      {!isActionPending && (
+        <button
+          type="button"
+          onClick={() => onDismiss(toast.id)}
+          aria-label="Cerrar notificación"
+          className="w-6 h-6 -mr-1 -mt-0.5 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors shrink-0 cursor-pointer"
+        >
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
+      )}
     </div>
   )
 }
 
 /**
  * Notificaciones emergentes de la app. Se muestran arriba (en móvil a todo el
- * ancho y en escritorio arriba a la derecha) y se cierran solas.
+ * ancho y en escritorio arriba a la derecha) y se cierran solas salvo `duration: 0`.
  */
 export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const timersRef = useRef(new Map<number, number>())
+  const onDismissMapRef = useRef(new Map<number, () => void>())
   const siguienteIdRef = useRef(0)
 
   const dismiss = useCallback((id: number) => {
@@ -132,6 +195,11 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
     if (timer) {
       window.clearTimeout(timer)
       timersRef.current.delete(id)
+    }
+    const onDismissCb = onDismissMapRef.current.get(id)
+    if (onDismissCb) {
+      onDismissMapRef.current.delete(id)
+      onDismissCb()
     }
     setToasts((lista) => lista.filter((toast) => toast.id !== id))
   }, [])
@@ -143,15 +211,29 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
       const duration =
         opciones.duration ?? (variant === 'error' ? DURACION_ERROR : DURACION_POR_DEFECTO)
 
+      if (opciones.onDismiss) {
+        onDismissMapRef.current.set(id, opciones.onDismiss)
+      }
+
       const item: ToastItem = {
         id,
         variant,
         duration,
         message: opciones.message,
         title: opciones.title,
+        action: opciones.action,
+        dismissLabel: opciones.dismissLabel,
+        pinned: opciones.pinned,
       }
 
-      setToasts((lista) => [...lista, item].slice(-MAXIMO_VISIBLES))
+      setToasts((lista) => {
+        const next = [...lista, item]
+        const pinned = next.filter((t) => t.pinned)
+        const regular = next.filter((t) => !t.pinned)
+        const maxRegular = Math.max(1, MAXIMO_VISIBLES - pinned.length)
+        const trimmedRegular = regular.slice(-maxRegular)
+        return [...pinned, ...trimmedRegular]
+      })
 
       if (duration > 0) {
         const timer = window.setTimeout(() => dismiss(id), duration)
@@ -177,9 +259,11 @@ export const ToastProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   useEffect(() => {
     const timers = timersRef.current
+    const dismissMap = onDismissMapRef.current
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer))
       timers.clear()
+      dismissMap.clear()
     }
   }, [])
 

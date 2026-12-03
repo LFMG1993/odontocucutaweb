@@ -18,6 +18,7 @@ import {
   Settings2,
 } from 'lucide-react'
 import { Button } from '@/components/shared'
+import { useToast } from '@/components/ui'
 import type {
   SoportePublicoFormData,
   CrearTicketPayload,
@@ -25,11 +26,19 @@ import type {
   UsuarioDlOption,
 } from '@/types/soporte'
 
+interface SoporteFormPrefill {
+  solicitante?: string
+  telefono?: string
+  email?: string
+}
+
 interface SoporteFormProps {
   catalogos: SoportePublicoFormData
   onSubmit: (payload: CrearTicketPayload) => Promise<unknown>
   isSubmitting: boolean
   validationErrors?: Record<string, string>
+  prefill?: SoporteFormPrefill
+  embedded?: boolean
 }
 
 const PRIORIDADES: { id: TicketPrioridad; label: string; color: string; desc: string }[] = [
@@ -64,12 +73,23 @@ const ErrorBubble: React.FC<{ message: string }> = ({ message }) => (
   </div>
 )
 
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+}
+
 export const SoporteForm: React.FC<SoporteFormProps> = ({
   catalogos,
   onSubmit,
   isSubmitting,
   validationErrors = {},
+  prefill,
+  embedded = false,
 }) => {
+  const appToast = useToast()
   const isEquipoMode = Boolean(catalogos.equipo)
   const [showReporterDetails, setShowReporterDetails] = useState<boolean>(false)
 
@@ -94,23 +114,49 @@ export const SoporteForm: React.FC<SoporteFormProps> = ({
     return null
   }, [catalogos.equipo, catalogos.usuarios])
 
+  const matchedPrefillUsuario = useMemo(() => {
+    if (equipoUsuarioDl || !catalogos.usuarios?.length) return null
+    if (prefill?.email) {
+      const targetEmail = normalizeText(prefill.email)
+      if (targetEmail) {
+        const byEmail = catalogos.usuarios.find(
+          (u) => u.email && normalizeText(u.email) === targetEmail
+        )
+        if (byEmail) return byEmail
+      }
+    }
+    if (!prefill?.solicitante) return null
+    const targetName = normalizeText(prefill.solicitante).replace(/^(dr\.?|dra\.?)\s+/, '')
+    if (!targetName) return null
+    return (
+      catalogos.usuarios.find((u) => {
+        const candidate = normalizeText(u.nombre).replace(/^(dr\.?|dra\.?)\s+/, '')
+        return candidate === targetName
+      }) ?? null
+    )
+  }, [catalogos.usuarios, equipoUsuarioDl, prefill])
+
+  const initialUsuario = equipoUsuarioDl ?? matchedPrefillUsuario
+  const initialSolicitante = initialUsuario?.nombre || prefill?.solicitante || ''
+  const initialTelefono =
+    initialUsuario?.celular || initialUsuario?.telefono || prefill?.telefono || ''
+  const initialSede =
+    catalogos.equipo?.sede ||
+    (initialUsuario?.nombre_sucursal_dl
+      ? catalogos.sucursales.find(
+          (s) => s.nombre.toLowerCase() === initialUsuario.nombre_sucursal_dl?.toLowerCase()
+        )?.nombre || initialUsuario.nombre_sucursal_dl
+      : '')
+
   const [selectedUsuarioId, setSelectedUsuarioId] = useState<string>(
-    equipoUsuarioDl?.id_usuario_dl ? String(equipoUsuarioDl.id_usuario_dl) : ''
+    initialUsuario?.id_usuario_dl ? String(initialUsuario.id_usuario_dl) : ''
   )
-  const [userSearchQuery, setUserSearchQuery] = useState<string>(
-    equipoUsuarioDl?.nombre || ''
-  )
+  const [userSearchQuery, setUserSearchQuery] = useState<string>(initialSolicitante)
   const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false)
 
-  const [solicitante, setSolicitante] = useState<string>(
-    equipoUsuarioDl?.nombre || ''
-  )
-  const [telefono, setTelefono] = useState<string>(
-    equipoUsuarioDl?.celular || equipoUsuarioDl?.telefono || ''
-  )
-  const [sede, setSede] = useState<string>(
-    catalogos.equipo?.sede || equipoUsuarioDl?.nombre_sucursal_dl || ''
-  )
+  const [solicitante, setSolicitante] = useState<string>(initialSolicitante)
+  const [telefono, setTelefono] = useState<string>(initialTelefono)
+  const [sede, setSede] = useState<string>(initialSede)
   const [motivo, setMotivo] = useState<string>('')
   const [prioridad, setPrioridad] = useState<TicketPrioridad>('media')
   const [descripcion, setDescripcion] = useState<string>('')
@@ -161,6 +207,10 @@ export const SoporteForm: React.FC<SoporteFormProps> = ({
   }, [])
 
   const showToast = (message: string) => {
+    if (embedded) {
+      appToast.error(message)
+      return
+    }
     setToast(message)
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 5000)
@@ -296,54 +346,62 @@ export const SoporteForm: React.FC<SoporteFormProps> = ({
     <form
       noValidate
       onSubmit={handleSubmit}
-      className="bg-white rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl shadow-slate-200/40 space-y-6"
+      className={
+        embedded
+          ? 'bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-6'
+          : 'bg-white rounded-3xl border border-slate-800 p-6 sm:p-8 shadow-xl shadow-slate-200/40 space-y-6'
+      }
     >
       {/* Encabezado del Formulario */}
-      <div className="border-b border-slate-100 pb-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-blue-700 tracking-wider mb-1">
-              <Sparkles className="w-4 h-4" />
-              <span>
-                {isEquipoMode
-                  ? 'Levantamiento de Requerimiento TI'
-                  : 'Mesa de Ayuda OdontoCucuta'}
-              </span>
+      {(!embedded || isEquipoMode) && (
+        <div className="border-b border-slate-100 pb-5">
+          {!embedded && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-blue-700 tracking-wider mb-1">
+                  <Sparkles className="w-4 h-4" />
+                  <span>
+                    {isEquipoMode
+                      ? 'Levantamiento de Requerimiento TI'
+                      : 'Mesa de Ayuda OdontoCucuta'}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* En Modo Equipo por QR: Resumen de Asignación y Switch para Cambiar Reportante */}
+          {isEquipoMode && (
+            <div className="mt-4 p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 text-slate-700 min-w-0">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-slate-500 font-medium leading-none mb-1">
+                    Reportando como:
+                  </p>
+                  <p className="text-xs font-bold text-slate-900 truncate">
+                    {solicitante || 'Colaborador de la Sede'}
+                    {sede && (
+                      <span className="text-slate-500 font-normal"> — Sede: {sede}</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowReporterDetails((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-blue-700 font-bold text-[11px] transition-all shadow-2xs self-start sm:self-auto cursor-pointer"
+              >
+                <Settings2 className="w-3.5 h-3.5" />
+                <span>{showReporterDetails ? 'Ocultar datos personales' : '¿Cambiar reportante?'}</span>
+              </button>
+            </div>
+          )}
         </div>
-
-        {/* En Modo Equipo por QR: Resumen de Asignación y Switch para Cambiar Reportante */}
-        {isEquipoMode && (
-          <div className="mt-4 p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2.5 text-slate-700 min-w-0">
-              <div className="w-8 h-8 rounded-xl bg-blue-600/10 text-blue-700 flex items-center justify-center shrink-0">
-                <UserCheck className="w-4 h-4" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] text-slate-500 font-medium leading-none mb-1">
-                  Reportando como:
-                </p>
-                <p className="text-xs font-bold text-slate-900 truncate">
-                  {solicitante || 'Colaborador de la Sede'}
-                  {sede && (
-                    <span className="text-slate-500 font-normal"> — Sede: {sede}</span>
-                  )}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowReporterDetails((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-blue-300 text-blue-700 font-bold text-[11px] transition-all shadow-2xs self-start sm:self-auto cursor-pointer"
-            >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span>{showReporterDetails ? 'Ocultar datos personales' : '¿Cambiar reportante?'}</span>
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       {/* Sección 1: Datos del Solicitante (Visible siempre en modo normal, o si se solicita en modo QR) */}
       {(!isEquipoMode || showReporterDetails || !solicitante.trim()) && (
@@ -771,8 +829,8 @@ export const SoporteForm: React.FC<SoporteFormProps> = ({
           </span>
         </Button>
       </div>
-      {/* Toast de campos faltantes: acompaña al usuario mientras la página navega al campo */}
-      {toast && (
+      {/* Toast de campos faltantes en modo público: acompaña al usuario mientras la página navega al campo */}
+      {!embedded && toast && (
         <div
           role="status"
           aria-live="polite"

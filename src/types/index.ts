@@ -2,3 +2,4 @@
 export * from './clinica'
 export * from './profesionales'
 export * from './soporte'
+export * from './solicitudes'

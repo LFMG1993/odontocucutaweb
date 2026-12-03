@@ -1,5 +1,26 @@
-import type { Servicio, EquipoMedico, BlogPost, Sede, Convenio, Testimonio, Estadistica, Afiliacion } from "@/types"
-import { Shield, Zap, Headphones, Truck, Users, Award, GraduationCap, MapPin, Smile, AlignCenterHorizontal, Bone, Microscope, Baby, Puzzle, HeartPulse, Brain } from "lucide-react"
+import type { Servicio, BlogPost, Sede, Estadistica } from "@/types"
+import {
+  Shield,
+  Zap,
+  Headphones,
+  Building2,
+  Users,
+  Award,
+  GraduationCap,
+  MapPin,
+  Smile,
+  AlignCenterHorizontal,
+  Bone,
+  Microscope,
+  Baby,
+  Puzzle,
+  HeartPulse,
+  Brain,
+  Scissors,
+  Sparkles,
+  Stethoscope,
+} from "lucide-react"
+import { sedesConfig, siteConfig } from "@/data/siteConfig"
 import img1 from "@/assets/images/1.webp"
 import img2 from "@/assets/images/2.webp"
 import img3 from "@/assets/images/3.webp"
@@ -14,7 +35,7 @@ export const iconMap = {
   Shield,
   Zap,
   Headphones,
-  Truck,
+  Building2,
   Users,
   Award,
   GraduationCap,
@@ -27,6 +48,9 @@ export const iconMap = {
   Puzzle,
   HeartPulse,
   Brain,
+  Scissors,
+  Sparkles,
+  Stethoscope,
 } as const
 
 export const servicios: Servicio[] = [
@@ -34,434 +58,263 @@ export const servicios: Servicio[] = [
     slug: "odontologia-general",
     titulo: "Odontología General",
     descripcionCorta: "Restauración dental, prevención y mantenimiento de la salud bucal integral.",
-    descripcionLarga: `La odontología general es la base de la salud bucal. En Odontocúcuta nos especializamos en la prevención, diagnóstico y tratamiento de las enfermedades dentales más comunes. Nuestro equipo de odontólogos generales realiza desde limpiezas profesionales y fluorizaciones hasta restauraciones estéticas con resinas compuestas de última generación, coronas, puentes y prótesis removibles.
+    descripcionLarga: `La odontología general es la responsable de la prevención, diagnóstico y restauración de los dientes con lesiones de caries, alteraciones en la forma o el color y fracturas, devolviendo el aspecto natural y la función a cada pieza dental.
 
-Contamos con tecnología de vanguardia como radiografía digital, cámaras intraorales y sistemas de aislamiento absoluto para garantizar tratamientos precisos, cómodos y duraderos. Nuestro enfoque preventivo busca detectar problemas a tiempo y evitar tratamientos más complejos y costosos.`,
+En OdontoCúcuta S.A. contamos con odontólogos dedicados a esta área, respaldados por materiales de alta calidad adaptados a cada caso clínico para lograr una rehabilitación dental efectiva y duradera.`,
     imagen: img1,
-    icono: "Tooth",
+    icono: "Stethoscope",
+    modalidad: "Presencial en nuestras 4 sedes",
     caracteristicas: [
-      "Limpiezas profesionales y profilaxis",
-      "Restauraciones estéticas (resinas, incrustaciones)",
-      "Tratamiento de caries y lesiones cervicales",
-      "Coronas y puentes fijos",
-      "Prótesis removibles completas y parciales",
+      "Exámenes de diagnóstico y plan de tratamiento integral",
+      "Limpieza dental profesional y profilaxis",
+      "Restauraciones estéticas por caries y fracturas",
       "Sellantes de fosas y fisuras",
-      "Aplicación de flúor y barniz fluorado",
-      "Educación en higiene oral personalizada",
+      "Aplicación tópica de flúor y barniz fluorado",
+      "Controles periódicos cada 6 meses y educación en higiene oral",
     ],
     beneficios: [
-      "Prevención de enfermedades periodontales",
-      "Detección temprana de patologías",
-      "Tratamientos mínimamente invasivos",
-      "Resultados estéticos naturales",
-      "Mejora de la función masticatoria",
+      "Prevención oportuna de caries y enfermedades de las encías",
+      "Restauración de la forma, color y función dental",
+      "Valoración inicial y remisión coordinada a especialistas",
+      "Atención integral para toda la familia",
     ],
-    duracion: "30-60 min por sesión",
-    precioDesde: "$80.000 COP",
   },
   {
     slug: "cirugia-maxilofacial",
     titulo: "Cirugía Maxilofacial",
-    descripcionCorta: "Procedimientos quirúrgicos especializados en cavidad bucal y territorio cráneofacial.",
-    descripcionLarga: `La cirugía maxilofacial aborda patologías complejas de la cavidad oral, maxilares, mandíbula y estructuras faciales. Nuestros cirujanos maxilofaciales certificados realizan desde exodoncias complejas (cordales incluidos, dientes supernumerarios) hasta cirugía ortognática, reconstrucción ósea, implantes cigomáticos y tratamiento de traumatismos faciales.
+    descripcionCorta: "Especialidad médico-quirúrgica para la cavidad bucal, maxilares y territorio craneofacial.",
+    descripcionLarga: `La cirugía maxilofacial es la especialidad médico-quirúrgica que se ocupa de la prevención, estudio, diagnóstico, tratamiento y rehabilitación de las patologías de la cavidad bucal, del territorio craneofacial y de las estructuras cervicales relacionadas.
 
-Contamos con quirófano propio equipado con monitorización completa, piezocirugía ultrasónica para osteotomías precisas, y sedación consciente endovenosa supervisada por anestesiólogo para máxima seguridad y confort del paciente.`,
+El cirujano maxilofacial atiende procedimientos de implantología y patología oral como la extracción de muelas del juicio (cordales), quistes bucomaxilofaciales, alteraciones de la mucosa oral y disfunción craneomandibular.`,
     imagen: img2,
-    icono: "Scalpel",
+    icono: "Scissors",
+    modalidad: "Valoración quirúrgica especializada",
     caracteristicas: [
-      "Exodoncias complejas e incluidos (cordales)",
-      "Cirugía ortognática (corrección maxilar)",
-      "Injertos óseos y regeneración tisular",
-      "Implantes cigomáticos y pterigoideos",
-      "Tratamiento de quistes y tumores maxilares",
-      "Traumatología facial y fracturas maxilofaciales",
-      "Cirugía preprotésica y regularización alveolar",
-      "Frenectomías y cirugía de tejidos blandos",
+      "Exodoncia quirúrgica de cordales (muelas del juicio)",
+      "Dientes retenidos, incluidos o supernumerarios",
+      "Manejo de quistes y patología bucomaxilofacial",
+      "Cirugía de tejidos blandos y mucosa oral",
+      "Apoyo quirúrgico en implantología dental",
+      "Valoración de trastornos de la articulación temporomandibular",
     ],
     beneficios: [
-      "Equipo quirúrgico certificado y experimentado",
-      "Tecnología piezocirugía de precisión",
-      "Sedación consciente supervisada",
-      "Recuperación más rápida y menos dolor",
-      "Resultados funcionales y estéticos",
+      "Atención realizada por cirujanos maxilofaciales especialistas",
+      "Prevención de complicaciones nerviosas e infecciones",
+      "Protocolo de chequeo quirúrgico y lavado de área por paciente",
+      "Acompañamiento e instrucciones postoperatorias detalladas",
     ],
-    duracion: "60-180 min según procedimiento",
-    precioDesde: "$350.000 COP",
   },
   {
     slug: "ortodoncia",
     titulo: "Ortodoncia General",
-    descripcionCorta: "Corrección de malposiciones dentales y maxilares para estética y función.",
-    descripcionLarga: `La ortodoncia no solo alinea dientes, corrige la mordida, mejora la función masticatoria, la fonación y la estética facial. En Odontocúcuta ofrecemos tratamientos para niños, adolescentes y adultos con las técnicas más avanzadas: brackets autoligables (Damon), brackets estéticos de zafiro, alineadores invisibles (Invisalign, Spark) y ortodoncia lingual.
+    descripcionCorta: "Alineación dental estética y funcional con brackets convencionales, estéticos y autoligado.",
+    descripcionLarga: `La ortodoncia consiste en enderezar los dientes considerando dos pilares fundamentales: la estética —para lograr dientes alineados y una sonrisa armónica— y la funcionalidad —corrigiendo alteraciones en la articulación, masticación, deglución y fonación que pueden ocasionar dolor de cabeza o desgaste dental.
 
-Nuestro ortodoncista certificado realiza diagnóstico 3D con escáner intraoral iTero, CBCT y cefalometría digital para planificación precisa. Tratamos apiñamientos, diastemas, mordida abierta, cruzada, profunda, prognatismo y retrognatia.`,
+En OdontoCúcuta ofrecemos diferentes alternativas según tu caso clínico: brackets metálicos, brackets estéticos cerámicos de color similar al diente y sistema de autoligado (Sistema Damon), junto con controles periódicos acompañados de seguimiento con odontología general cada 6 meses.`,
     imagen: img3,
-    icono: "Smile",
+    icono: "AlignCenterHorizontal",
+    modalidad: "Controles mensuales y financiación",
     caracteristicas: [
-      "Brackets metálicos autoligables (Damon System)",
-      "Brackets estéticos de zafiro/cristal",
-      "Alineadores invisibles (Invisalign, Spark)",
-      "Ortodoncia lingual (Incognito)",
-      "Ortodoncia interceptiva en niños",
-      "Expansión maxilar y ortopedia funcional",
-      "Retención fija y removible post-tratamiento",
-      "Seguimiento digital con DentalMonitoring",
+      "Ortodoncia convencional con brackets metálicos",
+      "Brackets estéticos cerámicos discretos y confortables",
+      "Brackets de autoligado (Sistema Damon, sin ligaduras elásticas)",
+      "Corrección de mordida, apiñamiento y alineación dental",
+      "Controles semestrales preventivos con odontología general",
+      "Planes de financiación disponibles y retención post-tratamiento",
     ],
     beneficios: [
-      "Mejora estética de la sonrisa y perfil facial",
-      "Corrección de problemas funcionales (mordida)",
-      "Facilita higiene oral y previene caries/periodontitis",
-      "Reduce desgaste dental anómalo",
-      "Opciones discretas para adultos profesionales",
+      "Sonrisa alineada y armónica",
+      "Mejora en la masticación, deglución y fonación",
+      "Menor molestia y mayor higiene con opciones de autoligado",
+      "Seguimiento integral para evitar caries y enfermedades gingivales durante el tratamiento",
     ],
-    duracion: "12-30 meses según complejidad",
-    precioDesde: "$2.500.000 COP",
   },
   {
     slug: "implantologia",
     titulo: "Implantología",
-    descripcionCorta: "Rehabilitación con implantes dentales de última generación para recuperar función y estética.",
-    descripcionLarga: `Los implantes dentales son la solución gold standard para reemplazar dientes perdidos. En Odontocúcuta realizamos cirugía guiada por navegación 3D (X-Guide, Navident) para máxima precisión, mínima invasividad y resultados predecibles. Trabajamos con sistemas de implantes premium (Straumann, Nobel Biocare, Zimmer Biomet) con superficies SLActive/TiUnite para osteointegración acelerada.
+    descripcionCorta: "Implantes dentales de titanio para sustituir raíces naturales con ajuste, confort y estética.",
+    descripcionLarga: `La implantología es la especialidad encargada de la planificación, colocación y mantenimiento de implantes dentales óseos: dispositivos de titanio diseñados para sustituir las raíces de los dientes naturales ausentes.
 
-Ofrecemos desde implante unitario hasta rehabilitaciones completas All-on-4/All-on-6, carga inmediata, elevación de seno maxilar (técnica crestal y lateral), injertos óseos en bloque, regeneración guiada (GBR) y tejido conectivo.`,
+Sirven de soporte seguro para la conexión con los componentes protésicos y la restauración definitiva, brindando confort, ajuste firme y una alternativa estable frente a prótesis que se mueven o generan dolor.`,
     imagen: img4,
     icono: "Bone",
+    modalidad: "Planificación especializada y rehabilitación",
     caracteristicas: [
-      "Implante unitario con corona atornillada",
-      "Puentes sobre implantes (múltiples dientes)",
-      "All-on-4 / All-on-6 (arcada completa fija)",
-      "Carga inmediata (dientes fijos en 24-48h)",
-      "Elevación de seno maxilar (cresta/lateral)",
-      "Regeneración ósea guiada (GBR) y PRF",
-      "Injertos de tejido conectivo (estética gingival)",
-      "Mantenimiento y higiene periimplantaria",
+      "Evaluación clínica e imagenológica previa",
+      "Colocación de implantes dentales de titanio",
+      "Soporte para coronas unitarias y rehabilitaciones protésicas",
+      "Reemplazo estable frente a prótesis removibles inestables",
+      "Mantenimiento y control periimplantario periódico",
     ],
     beneficios: [
-      "Función masticatoria igual a diente natural",
-      "Preservación ósea y prevención de reabsorción",
-      "Estética superior, sin ganchos ni paladar",
-      "Durabilidad 20+ años con cuidado adecuado",
-      "Mejora calidad de vida y autoestima",
+      "Recupera la capacidad de masticar, reír y hablar con confianza",
+      "Evita los espacios vacíos en la dentadura",
+      "Mayor confort y estabilidad que las prótesis convencionales",
+      "Apariencia estética y natural",
     ],
-    duracion: "3-6 meses (convencional) / 24-48h (carga inmediata)",
-    precioDesde: "$3.200.000 COP",
   },
   {
     slug: "endodoncia",
     titulo: "Endodoncia",
-    descripcionCorta: "Tratamiento de conductos radiculares con microscopio operatorio para salvar dientes comprometidos.",
-    descripcionLarga: `La endodoncia (tratamiento de conductos) salva dientes con pulpa inflamada o necrótica por caries profunda, traumatismos o fracturas. Nuestros endodoncistas usan microscopio operatorio (hasta 25x), localizadores apicales electrónicos, sistemas rotatorios de níquel-titanio, irrigación activada por ultrasonido y láser para desinfección 3D del sistema de conductos.
+    descripcionCorta: "Tratamiento de conductos radiculares para conservar piezas dentales afectadas.",
+    descripcionLarga: `Conocida comúnmente como tratamiento de conductos, la endodoncia es el procedimiento especializado para eliminar la pulpa dental afectada y sellar herméticamente el conducto radicular.
 
-Realizamos retratamientos endodónticos, cirugía apical (apicectomía), tratamiento de reabsorciones, perforaciones y dientes con anatomía compleja (conductos calcificados, curvaturas severas, conductos accesorios).`,
+La pulpa es el tejido blando interior del diente que contiene los nervios y vasos sanguíneos. Las causas más frecuentes de lesión pulpar son las caries profundas, traumatismos o golpes y el desgaste severo de las piezas dentales.`,
     imagen: img5,
     icono: "Microscope",
+    modalidad: "Atención especializada y urgencias de dolor",
     caracteristicas: [
-      "Tratamiento de conductos en una o varias sesiones",
-      "Endodoncia microscópica de alta precisión",
-      "Retratamientos endodónticos (re-endodoncia)",
-      "Cirugía apical (apicectomía, retroobturación)",
-      "Tratamiento de perforaciones y reabsorciones",
-      "Blanqueamiento interno (dientes no vitales)",
-      "Restauración post-endodoncia (perno, corona)",
-      "Manejo de urgencias endodónticas (dolor agudo)",
+      "Tratamiento de conductos en dientes anteriores y posteriores",
+      "Atención de pulpitis e infecciones de origen dental",
+      "Manejo de traumatismos y desgaste dental profundo",
+      "Sellado radicular previo a restauración definitiva",
+      "Manejo prioritario de dolor dental agudo",
     ],
     beneficios: [
-      "Conservación del diente natural",
-      "Eliminación del dolor e infección",
-      "Tecnología microscópica para mayor éxito",
-      "Tratamiento indoloro con anestesia efectiva",
-      "Alternativa más económica que implante + corona",
+      "Permite conservar el diente natural en boca",
+      "Elimina el dolor y detiene la infección",
+      "Prepara el diente para su rehabilitación protésica o restauradora",
     ],
-    duracion: "60-120 min por sesión",
-    precioDesde: "$450.000 COP",
   },
   {
     slug: "odontopediatria",
     titulo: "Odontopediatría",
-    descripcionCorta: "Atención especializada para niños de 3 a 14 años en ambiente lúdico y sin miedo.",
-    descripcionLarga: `La odontopediatría establece las bases de una salud bucal para toda la vida. Nuestros odontopediatras certificados manejan técnicas de conducta (Tell-Show-Do, modelado, refuerzo positivo), sedación consciente con óxido nitroso y anestesia general en quirófano para casos complejos.
+    descripcionCorta: "Manejo odontológico integral para niños y adolescentes de 3 a 14 años.",
+    descripcionLarga: `Es la especialidad encargada del manejo odontológico integral del paciente pediátrico (niños de 3 a 14 años). El odontopediatra lidera la prevención, el diagnóstico y el tratamiento oportuno de las patologías bucales y del complejo maxilofacial desde edades tempranas.
 
-Nuestro espacio infantil está diseñado para que los niños se sientan seguros y entretenidos. Educamos a padres en higiene, alimentación, hábitos (chupete, biberón, succión digital) y prevención temprana. Programa "Primer Diente, Primera Visita" antes del año de edad.`,
+Su enfoque incluye el manejo de maloclusiones iniciales, tratamiento restaurador de traumatismos dentales, aplicación de barniz de flúor y selladores preventivos en los surcos y fisuras de las piezas dentales.`,
     imagen: img6,
     icono: "Baby",
+    modalidad: "Atención pediátrica preventiva y restauradora",
     caracteristicas: [
-      "Primera visita y control de erupción (0-3 años)",
-      "Sellantes de fosas y fisuras preventivos",
-      "Aplicación tópica de flúor y barniz fluorado",
-      "Restauraciones estéticas en dientes temporales",
-      "Pulpotomías y pulpectomías (endodoncia infantil)",
-      "Mantenedores de espacio fijos y removibles",
-      "Ortodoncia interceptiva y ortopedia funcional",
-      "Manejo de traumatismos dentales agudos",
-      "Sedación con óxido nitroso (gas de la risa)",
-      "Tratamiento bajo anestesia general (quirófano)",
+      "Atención especializada para niños de 3 a 14 años",
+      "Selladores preventivos en surcos y fisuras",
+      "Aplicación de barniz de flúor para prevención de caries",
+      "Manejo de traumatismos en dientes temporales y permanentes",
+      "Detección temprana de maloclusiones",
+      "Educación en higiene bucal para niños y padres",
     ],
     beneficios: [
-      "Experiencia positiva sin miedo al dentista",
-      "Prevención temprana de caries y maloclusiones",
-      "Detección oportuna de alteraciones de crecimiento",
-      "Educación a padres para hábitos saludables",
-      "Ambiente adaptado y equipo especializado",
+      "Protege los dientes de leche y guía la erupción de los permanentes",
+      "Fomenta hábitos saludables desde la infancia",
+      "Experiencia cercana y respetuosa para los más pequeños",
     ],
-    duracion: "30-45 min por cita",
-    precioDesde: "$70.000 COP",
   },
   {
     slug: "rehabilitacion-oral",
     titulo: "Rehabilitación Oral",
-    descripcionCorta: "Devolvemos función, estética y armonía oral con prótesis fijas, removibles y sobre implantes.",
-    descripcionLarga: `La rehabilitación oral integra múltiples especialidades para restaurar bocas muy deterioradas. Nuestros prostodoncistas diseñan sonrisas con Digital Smile Design (DSD), mock-up guiado y cerámicas de alta estética (E.max, zirconia multicapa, feldespática). Trabajamos con laboratorio digital propio (CAD/CAM, fresado 5 ejes, impresión 3D) para precisión milimétrica.
+    descripcionCorta: "Devolvemos función, estética y armonía mediante coronas y prótesis fijas, removibles o totales.",
+    descripcionLarga: `La rehabilitación oral es la rama de la odontología encargada de devolver la función masticatoria, la estética y la armonía oral en pacientes con pérdida dental o deterioro estructural.
 
-Rehabilitamos desde una corona unitaria hasta arcadas completas: coronas, veneers, incrustaciones, puentes, prótesis híbridas (Toronto), sobredentaduras sobre locators/barras, y prótesis totales con estética natural (dientes BIOFORM, encía caracterizada).`,
+Nuestros especialistas diseñan soluciones adaptadas a cada necesidad mediante coronas individuales, puentes, prótesis fijas, prótesis removibles o prótesis totales.`,
     imagen: img7,
     icono: "Puzzle",
+    modalidad: "Diagnóstico protésico integral",
     caracteristicas: [
-      "Carillas de porcelana (veneers) y lentes de contacto",
-      "Coronas y puentes en zirconia / E.max / metal-cerámica",
-      "Incrustaciones inlay/onlay/overlay cerámicas",
-      "Prótesis fijas sobre implantes (unitarias, puentes, All-on-X)",
-      "Prótesis híbridas (Toronto Bridge) atornilladas",
-      "Sobredentaduras sobre locators / barra Ackerman",
-      "Prótesis totales removibles (BPS, BIOFUNCIONAL)",
-      "Rehabilitación neuromuscular (DTR, desprogramación)",
-      "Digital Smile Design (DSD) y mock-up estético",
+      "Coronas dentales unitarias y múltiples",
+      "Prótesis fijas sobre dientes naturales o implantes",
+      "Prótesis parciales removibles",
+      "Prótesis totales funcionales y estéticas",
+      "Evaluación oclusal y armonización de la mordida",
     ],
     beneficios: [
-      "Recuperación total de función masticatoria",
-      "Estética armónica y natural (DSD)",
-      "Precisión digital CAD/CAM (margen < 50µm)",
-      "Materiales biocompatibles y duraderos",
-      "Mejora fonación y soporte facial",
+      "Recuperación de la función masticatoria y fonética",
+      "Armonía facial y estética dental natural",
+      "Soluciones adaptadas al caso y presupuesto del paciente",
     ],
-    duracion: "2-8 citas según complejidad",
-    precioDesde: "$600.000 COP",
   },
   {
     slug: "periodoncia",
     titulo: "Periodoncia",
-    descripcionCorta: "Tratamiento de encías y tejidos de soporte: gingivitis, periodontitis, recesiones y cirugía plástica.",
-    descripcionLarga: `La periodoncia trata las enfermedades que afectan encía, ligamento periodontal y hueso alveolar. La periodontitis es la principal causa de pérdida dental en adultos y está vinculada a enfermedades sistémicas (diabetes, cardiovasculares, parto prematuro). Nuestros periodoncistas realizan desde raspado y alisado radicular (curetaje) hasta cirugía regenerativa con Emdogain, PRF, membranas de colágeno y injertos óseos.
+    descripcionCorta: "Cuidado especializado de las encías y los tejidos de soporte del diente.",
+    descripcionLarga: `La periodoncia trata las enfermedades que afectan las encías y el hueso que soporta al diente. El periodoncista está capacitado para remover los cálculos acumulados debajo de la encía que no se observan a simple vista, pero que si no se tratan deterioran el soporte óseo y producen movilidad y pérdida dental.
 
-Tratamos recesiones gingivales con técnicas de túnel e injerto de tejido conectivo, alargamiento coronario estético y funcional, gingivectomía láser, y mantenimiento periodontal de por vida (SPT).`,
+En estadios iniciales, enfermedades como la gingivitis o la periodontitis se controlan mediante enseñanza de higiene oral, limpiezas profundas y alisados radiculares.`,
     imagen: img8,
     icono: "HeartPulse",
+    modalidad: "Prevención y terapia periodontal",
     caracteristicas: [
-      "Raspado y alisado radicular (curetaje) ultrasonico",
-      "Cirugía periodontal (colgajo, regenerativa, resectiva)",
-      "Regeneración tisular guiada (Emdogain, PRF, membranas)",
-      "Injertos de tejido conectivo (recesiones)",
-      "Alargamiento coronario estético y funcional",
-      "Gingivectomía / gingivoplastia con láser diodo",
-      "Tratamiento periimplantitis (descontaminación láser)",
-      "Mantenimiento periodontal de soporte (SPT)",
-      "Periodoncia estética (diseño de sonrisa gingival)",
+      "Diagnóstico de gingivitis y periodontitis",
+      "Remoción de cálculos subgingivales",
+      "Raspado y alisado radicular",
+      "Control de sangrado gingival y movilidad dental",
+      "Tratamientos periodontales asistidos por láser",
+      "Programa de enseñanza y mantenimiento en higiene oral",
     ],
     beneficios: [
-      "Detención de la pérdida ósea y dental",
-      "Mejora estética de la línea gingival",
-      "Reducción de movilidad dental",
-      "Control de halitosis de origen periodontal",
-      "Impacto positivo en salud sistémica",
+      "Protege el hueso y tejidos de soporte dental",
+      "Previene la pérdida prematura de dientes",
+      "Encías sanas, sin inflamación ni sangrado",
     ],
-    duracion: "45-90 min por cuadrante/sesión",
-    precioDesde: "$180.000 COP",
   },
   {
     slug: "estomatologia",
     titulo: "Estomatología",
-    descripcionCorta: "Diagnóstico y manejo de patologías de mucosa oral, ATM, dolor orofacial y medicina oral.",
-    descripcionLarga: `La estomatología / medicina oral aborda patologías de la mucosa bucal, glándulas salivales, trastornos de la articulación temporomandibular (ATM), dolor orofacial crónico, bruxismo, apnea del sueño y manifestaciones orales de enfermedades sistémicas. Nuestro estomatólogo realiza biopsias, exfoliativas, pruebas de alergia a materiales dentales y manejo multidisciplinario.
+    descripcionCorta: "Diagnóstico y manejo médico o quirúrgico de patologías del aparato estomatognático.",
+    descripcionLarga: `Especialidad encargada de prevenir, diagnosticar y dar tratamiento médico o quirúrgico a las enfermedades, traumatismos, lesiones o defectos —congénitos o adquiridos— que afectan al aparato estomatognático.
 
-Tratamos liquen plan oral, candidiasis recurrente, síndrome de boca ardiente, neuralgias trigémino, disfunción temporomandibular (DTM), cefaleas tensionales, y screening de cáncer oral con VELscope.`,
+Esto comprende las glándulas salivares, los músculos de la masticación, las articulaciones de la mandíbula y zonas vecinas como los músculos del cuello y los senos maxilares, atendiendo tanto el aspecto funcional como el estético.`,
     imagen: img9,
     icono: "Brain",
+    modalidad: "Consulta diagnóstica especializada",
     caracteristicas: [
-      "Diagnóstico de lesiones de mucosa oral (biopsia)",
-      "Trastornos de ATM / DTM (ferulas, fisioterapia, toxina botulínica)",
-      "Dolor orofacial crónico y neuralgias",
-      "Bruxismo y apretamiento (férulas de descarga, Botox)",
-      "Apnea obstructiva del sueño (dispositivos de avance mandibular)",
-      "Patología de glándulas salivales (sialolitiasis, xerostomía)",
-      "Manifestaciones orales de enfermedades sistémicas",
-      "Screening cáncer oral (VELscope, toluidina)",
-      "Alergia a materiales dentales (test de parche)",
+      "Diagnóstico de lesiones de mucosa oral y tejidos blandos",
+      "Manejo de afecciones en glándulas salivares",
+      "Evaluación de trastornos de la articulación mandibular",
+      "Atención de alteraciones en músculos de la masticación",
+      "Valoración de compromiso en senos maxilares y estructuras vecinas",
     ],
     beneficios: [
-      "Detección temprana de patologías graves",
-      "Alivio del dolor crónico orofacial",
-      "Mejora calidad de vida y sueño",
-      "Manejo conservador no quirúrgico",
-      "Coordinación con médica general/Especialistas",
+      "Detección temprana y manejo especializado de patologías orales",
+      "Enfoque integral médico y quirúrgico",
+      "Alivio de molestias funcionales en mandíbula y cavidad oral",
     ],
-    duracion: "45-60 min consulta inicial",
-    precioDesde: "$150.000 COP",
   },
   {
     slug: "bichectomia",
     titulo: "Bichectomía",
-    descripcionCorta: "Remodelación facial reduciendo las bolas de Bichat para afinar el contorno del rostro.",
-    descripcionLarga: `La bichectomía es un procedimiento estético que consiste en la extracción quirúrgica de las bolas de Bichat (cuerpos grasos de la mejilla), logrando un rostro más estilizado y definido. En OdontoCúcuta la realizamos con técnica mínimamente invasiva, bajo anestesia local y sedación consciente.
+    descripcionCorta: "Intervención quirúrgica menor para estilizar el contorno facial reduciendo las bolas de Bichat.",
+    descripcionLarga: `La bichectomía es un procedimiento de cirugía estética facial que permite dar al rostro una apariencia más estilizada y angular.
 
-Es un procedimiento ambulatorio, con recuperación rápida y cicatrices invisibles (acceso intraoral). Evaluamos el perfil facial y el volumen de las bolas de Bichat para recomendar la cantidad ideal a extraer y obtener un resultado natural y armónico.`,
+Consiste en la extracción, mediante una intervención quirúrgica de carácter menor, de las llamadas bolsas o bolas de Bichat: glándulas de tejido graso ubicadas en las mejillas justo debajo de los pómulos, cuya reducción ayuda a perfilar el contorno facial sin cicatrices externas visibles.`,
     imagen: img1,
-    icono: "Smile",
+    icono: "Sparkles",
+    modalidad: "Procedimiento ambulatorio menor",
     caracteristicas: [
-      "Remodelación del contorno facial",
-      "Técnica mínimamente invasiva intraoral",
-      "Anestesia local y sedación consciente",
-      "Procedimiento ambulatorio",
-      "Recuperación rápida y cicatrices invisibles",
-      "Resultado natural y armónico",
+      "Extracción controlada de las bolsas grasas de Bichat",
+      "Acceso intraoral sin cicatrices externas visibles",
+      "Valoración previa de armonía y contorno facial",
+      "Descuento preferencial para afiliados a OdontoCúcuta",
     ],
     beneficios: [
-      "Rostro más estilizado y definido",
-      "Procedimiento seguro y de bajo riesgo",
-      "Sin cicatrices externas visibles",
-      "Resultados permanentes",
+      "Rostro más definido, estilizado y armónico",
+      "Intervención ambulatoria de carácter menor",
+      "Seguimiento postoperatorio en clínica",
     ],
-    duracion: "45-60 min",
-    precioDesde: "$1.200.000 COP",
   },
   {
     slug: "odontologia-laser",
     titulo: "Odontología Láser",
-    descripcionCorta: "Tratamientos con láser de diodo para procedimientos indoloros, precisos y de rápida recuperación.",
-    descripcionLarga: `La odontología láser utiliza tecnología de láser de diodo para realizar procedimientos con mayor precisión, menos dolor y una recuperación más rápida. En OdontoCúcuta la aplicamos en blanqueamiento dental, cirugía de tejidos blandos, gingivectomías, frenectomías, tratamiento de aftas y herpes, y desinfección de bolsas periodontales.
+    descripcionCorta: "Tecnología láser aplicada en aclaramiento, ortodoncia, dolor crónico y tejidos blandos.",
+    descripcionLarga: `La odontología láser incorpora una tecnología de alta precisión con múltiples aplicaciones clínicas que mejoran el confort del paciente y optimizan los tiempos de atención y recuperación.
 
-Al ser un procedimiento mínimamente invasivo, generalmente no requiere anestesia en muchos casos, reduce el sangrado y el trauma de los tejidos, y mejora la experiencia del paciente.`,
+En OdontoCúcuta ofrecemos servicio de odontología láser en tratamientos estéticos, periodontales, ortodóncicos y de alivio sintomático, disponible también con beneficios especiales para nuestros afiliados.`,
     imagen: img2,
     icono: "Zap",
+    modalidad: "Disponible con agenda previa",
     caracteristicas: [
-      "Blanqueamiento dental asistido por láser",
-      "Gingivectomía y cirugía de tejidos blandos",
-      "Frenectomía láser",
-      "Tratamiento de aftas, herpes y lesiones",
-      "Desinfección de bolsas periodontales",
-      "Menos dolor, sangrado y trauma",
+      "Aclaramiento dental asistido por láser en una sola cita",
+      "Ortodoncia láser para apoyar el movimiento dental",
+      "Alivio sintomático en cuadros de dolor crónico",
+      "Tratamientos periodontales: recorte de frenillo y encía",
+      "Alargamiento de coronas y manejo de úlceras y aftas",
+      "Complemento en procedimientos de diseño de sonrisa",
     ],
     beneficios: [
-      "Procedimientos indoloros en su mayoría",
-      "Mayor precisión y menor daño tisular",
-      "Recuperación más rápida",
-      "Reduce la necesidad de anestesia",
+      "Mayor precisión clínica en tejidos blandos y duros",
+      "Resultados estéticos rápidos como aclaramiento en una sesión",
+      "Efecto positivo en manejo de dolor y recuperación tisular",
     ],
-    duracion: "30-60 min según tratamiento",
-    precioDesde: "$120.000 COP",
-  },
-]
-
-export const equipoMedico: EquipoMedico[] = [
-  {
-    id: "1",
-    nombre: "Dr. Carlos Andrés Ramírez",
-    especialidad: "Cirugía Maxilofacial / Implantología",
-    foto: "/images/equipo/dr-ramirez.jpg",
-    bio: "Cirujano maxilofacial con 15+ años de experiencia. Especialista en cirugía ortognática, implantes cigomáticos y regeneración ósea avanzada. Profesor universitario y conferencista internacional.",
-    formacion: [
-      "Especialista en Cirugía Maxilofacial - Universidad Nacional de Colombia",
-      "Fellowship en Implantología Avanzada - Universidad de Barcelona",
-      "Máster en Cirugía Ortognática - Hospital Universitario La Paz, Madrid",
-    ],
-    experiencia: "15+ años",
-    redes: { linkedin: "https://linkedin.com/in/dramirez", instagram: "https://instagram.com/dr.ramirez.cmf" },
-  },
-  {
-    id: "2",
-    nombre: "Dra. María Fernanda Gómez",
-    especialidad: "Ortodoncia / Ortopedia Maxilar",
-    foto: "/images/equipo/dra-gomez.jpg",
-    bio: "Ortodoncista certificada en Damon System, Invisalign Diamond Provider y Spark Aligners. Experta en ortodoncia interceptiva, alineadores invisibles y cirugía ortognática combinada.",
-    formacion: [
-      "Especialista en Ortodoncia - Universidad El Bosque",
-      "Certificación Invisalign Diamond / Spark Aligners",
-      "Diplomado en Ortopedia Funcional de los Maxilares - U. de Chile",
-    ],
-    experiencia: "12+ años",
-    redes: { linkedin: "https://linkedin.com/in/drafgomez", instagram: "https://instagram.com/dra.fergomez.orto" },
-  },
-  {
-    id: "3",
-    nombre: "Dr. Jorge Enrique López",
-    especialidad: "Endodoncia / Microscopía Operatoria",
-    foto: "/images/equipo/dr-lopez.jpg",
-    bio: "Endodoncista exclusivo con microscopio operatorio. Especialista en retratamientos complejos, cirugía apical y manejo de traumatismos dentales. Miembro activo de la AAE y FEDE.",
-    formacion: [
-      "Especialista en Endodoncia - Universidad de Antioquia",
-      "Fellowship en Microscopía Operatoria - Universidad de Pennsylvania",
-      "Diplomado en Traumatología Dental - Universidad Complutense Madrid",
-    ],
-    experiencia: "10+ años",
-    redes: { linkedin: "https://linkedin.com/in/drjelopez" },
-  },
-  {
-    id: "4",
-    nombre: "Dra. Patricia Lucía Herrera",
-    especialidad: "Odontopediatría / Sedación",
-    foto: "/images/equipo/dra-herrera.jpg",
-    bio: "Odontopediatra certificada en manejo de conducta, sedación con óxido nitroso y tratamiento bajo anestesia general. Creadora del programa 'Sonrisa Sin Miedo' para niños ansiosos.",
-    formacion: [
-      "Especialista en Odontopediatría - Universidad Nacional de Colombia",
-      "Certificación en Sedación Consciente - Sociedad Colombiana de Anestesiología",
-      "Máster en Odontología para Pacientes con Necesidades Especiales - U. Barcelona",
-    ],
-    experiencia: "11+ años",
-    redes: { instagram: "https://instagram.com/dra.patricia.odtopedia" },
-  },
-  {
-    id: "5",
-    nombre: "Dr. Andrés Felipe Martínez",
-    especialidad: "Rehabilitación Oral / Prostodoncia / DSD",
-    foto: "/images/equipo/dr-martinez.jpg",
-    bio: "Prostodoncista experto en rehabilitaciones complejas, Digital Smile Design (DSD), cerámicas de alta estética y prótesis sobre implantes All-on-X. Director de laboratorio digital propio.",
-    formacion: [
-      "Especialista en Rehabilitación Oral - Universidad Javeriana",
-      "Máster en Prostodoncia Estética - New York University (NYU)",
-      "Certificación Digital Smile Design (DSD) - Christian Coachman",
-    ],
-    experiencia: "13+ años",
-    redes: { linkedin: "https://linkedin.com/in/drafmartinez", instagram: "https://instagram.com/dr.andres.rehab" },
-  },
-  {
-    id: "6",
-    nombre: "Dra. Carolina Vargas",
-    especialidad: "Periodoncia / Cirugía Plástica Periodontal",
-    foto: "/images/equipo/dra-vargas.jpg",
-    bio: "Periodoncista enfocada en cirugía plástica periodontal, recesiones gingivales, regeneración tisular y estética gingival. Investigadora en terapias regenerativas con PRF y factores de crecimiento.",
-    formacion: [
-      "Especialista en Periodoncia - Universidad El Bosque",
-      "Fellowship en Cirugía Plástica Periodontal - Universidad de Michigan",
-      "Diplomado en Medicina Periodontal - Universidad de Buenos Aires",
-    ],
-    experiencia: "9+ años",
-    redes: { linkedin: "https://linkedin.com/in/dracvargas" },
-  },
-  {
-    id: "7",
-    nombre: "Dr. Ricardo Alejandro Peña",
-    especialidad: "Estomatología / Medicina Oral / ATM",
-    foto: "/images/equipo/dr-pena.jpg",
-    bio: "Estomatólogo especialista en dolor orofacial, trastornos de ATM, medicina oral y patología de mucosa. Experto en dispositivos de avance mandibular para apnea del sueño.",
-    formacion: [
-      "Especialista en Estomatología - Universidad Nacional de Colombia",
-      "Máster en Dolor Orofacial y DTM - Universidad Complutense Madrid",
-      "Certificación en Medicina del Sueño Dental - AADSM (EE.UU.)",
-    ],
-    experiencia: "8+ años",
-    redes: { linkedin: "https://linkedin.com/in/drrapeña" },
-  },
-  {
-    id: "8",
-    nombre: "Dra. Laura Sofía Montoya",
-    especialidad: "Odontología General / Estética / Prevención",
-    foto: "/images/equipo/dra-montoya.jpg",
-    bio: "Odontóloga general con enfoque en odontología mínimamente invasiva, estética adhesiva, blanqueamiento y prevención. Coordinadora del programa de mantenimiento y salud bucal familiar.",
-    formacion: [
-      "Odontóloga - Universidad de La Sabana",
-      "Diplomado en Odontología Estética Adhesiva - U. Internacional de Catalunya",
-      "Certificación en Blanqueamiento Profesional - Opalescence / Philips Zoom",
-    ],
-    experiencia: "7+ años",
-    redes: { instagram: "https://instagram.com/dra.laura.estetica" },
   },
 ]
 
@@ -469,349 +322,144 @@ export const blogPosts: BlogPost[] = [
   {
     slug: "barniz-fluor-fluoruro",
     titulo: "¿Qué es el barniz de flúor o fluoruro?",
-    extracto: "El barniz de flúor es un tratamiento preventivo de alta concentración que fortalece el esmalte y previene caries en niños y adultos de riesgo.",
-    contenido: `El barniz de flúor es una suspensión de fluoruro de sodio al 5% (22,600 ppm de flúor) en una base de colofonia que se adhiere al esmalte dental liberando flúor de forma sostenida durante horas.
+    extracto: "El barniz de flúor es un tratamiento seguro que ayuda a prevenir la caries dental, reducirlas o evitar que empeoren especialmente en niños.",
+    contenido: `El barniz de flúor es un tratamiento para los dientes que ayuda a prevenir las caries, a reducirlas o a evitar que empeoren. Su efecto preventivo es aún mayor cuando el niño también se cepilla los dientes con la cantidad apropiada de pasta dental con fluoruro, utiliza la seda dental, visita al odontólogo con regularidad y lleva una alimentación sana.
 
-**Indicaciones principales:**
-- Niños con alto riesgo de caries (ICDAS ≥ 3)
-- Pacientes con ortodoncia fija (prevención manchas blancas)
-- Hipersensibilidad dentinaria cervical
-- Pacientes con xerostomía o radioterapia de cabeza/cuello
-- Lesiones de mancha blanca incipientes (remineralización)
+**¿Es seguro el barniz de flúor?**
+Sí. El barniz de flúor es seguro y se utiliza ampliamente para proteger la dentición infantil frente a la caries dental. En cada aplicación se emplea únicamente una pequeña cantidad y prácticamente no se ingiere fluoruro, ya que se aplica y endurece rápidamente sobre el diente.
 
-**Protocolo de aplicación:**
-1. Aislamiento relativo (rodillos de algodón, succión)
-2. Secado suave con aire (no desecar)
-3. Aplicación capa fina con pincel/dispensador
-4. Instrucciones post: no cepillar 4-6h, dieta blanda, no flúor oral ese día
+**¿Cómo se aplica en los dientes?**
+El barniz de flúor se pinta con un pequeño pincel o escobilla en la superficie y a los lados de cada diente. Al aplicarse resulta ligeramente adherente, pero se endurece de inmediato al entrar en contacto con la saliva. El niño puede sentir el recubrimiento sobre sus dientes con la lengua, sin poder retirarlo.
 
-**Evidencia científica:** Revisiones Cochrane y guías ADA/APD recomiendan aplicación cada 3-6 meses en alto riesgo. Reducción de caries 30-50% en dentición temporal y 20-30% en permanente.
-
-**Contraindicaciones:** Alergia a colofonia, ulceraciones orales agudas, niños < 6 meses.`,
-    imagen: "/images/blog/barniz-fluor.jpg",
-    autor: "Dra. Laura Montoya",
-    fecha: "2024-02-15",
+**Cuidados después de la aplicación:**
+- El niño puede comer y beber tan pronto como finalice la consulta, procurando ofrecer alimentos blandos y comidas o bebidas frías o templadas (no calientes).
+- Evitar cepillar los dientes o usar seda dental durante las primeras 4 a 6 horas posteriores a la aplicación.`,
+    imagen: img6,
+    autor: "OdontoCúcuta S.A.",
+    fecha: "2018-02-27",
     categoria: "Prevención",
-    tags: ["flúor", "prevención", "niños", "caries", "odontopediatría"],
-    tiempoLectura: "5 min",
+    tags: ["barniz de flúor", "prevención", "caries", "niños", "odontopediatría"],
+    tiempoLectura: "3 min",
   },
   {
     slug: "importancia-exodoncia-cordales",
     titulo: "La importancia de la exodoncia de cordales",
-    extracto: "Los terceros molares incluidos o mal posicionados pueden causar pericoronaritis, caries en segundos molares, quistes y apiñamiento dentario.",
-    contenido: `A los 18-25 años erupcionan los terceros molares (cordales o muelas del juicio). En el 85% de casos hay espacio insuficiente, causando inclusiones parciales o totales.
+    extracto: "Conoce por qué es necesario evaluar los terceros molares con un cirujano maxilofacial y qué cuidados ayudan a una mejor recuperación.",
+    contenido: `A la edad de 18 años, un adulto tiene en promedio 32 piezas dentarias: 16 en el maxilar superior y 16 en el maxilar inferior. Con el paso del tiempo, el crecimiento de los maxilares ha tendido a disminuir debido al cambio hacia dietas más blandas, generando menor espacio disponible para los terceros molares o cordales.
 
-**Complicaciones frecuentes:**
-- Pericoronaritis recurrente (inflamación/infección del capuchón gingival)
-- Caries distal del segundo molar (difícil acceso higiene)
-- Resorción radicular del segundo molar por presión
-- Quistes dentígeros / queratoquistes odontogénicos
-- Apiñamiento anterior tardío (teoría de presión mesial)
-- Dolor referido ATM, cefaleas, neuralgias
+**¿Por qué puede ser necesaria la cirugía de cordales?**
+- Falta de espacio en las arcadas dentarias, provocando presión y dolor al intentar erupcionar.
+- Infecciones recurrentes derivadas de cordales retenidas que no logran salir al exterior.
+- Desequilibrio en el alineamiento natural de los demás dientes y alteraciones de la mordida.
+- Riesgo de desarrollo de quistes o lesiones asociadas en el hueso maxilar.
 
-**Cuándo extraer:**
-- Inclusión mesioangular/horizontal (alto riesgo)
-- Episodios repetidos de pericoronaritis
-- Caries/no restaurabilidad del 2do molar
-- Tratamiento ortodóncico (planificación)
-- Prótesis fija/removible en zona
+**¿Requiere un cirujano maxilofacial?**
+Sí, porque las secuelas de un procedimiento inadecuado pueden ser irreversibles. Como toda intervención quirúrgica, existen riesgos que un cirujano maxilofacial especialista sabe controlar y prevenir: hemorragia aguda en consulta, lesión de nervios sensoriales faciales o infecciones que puedan complicarse.
 
-**Técnica moderna:** Piezocirugía + PRF (fibrina rica en plaquetas) para osteotomía selectiva, menor edema, dolor post-operatorio reducido 60% vs fresa convencional. Sedación consciente endovenosa para máximo confort.`,
-    imagen: "/images/blog/exodoncia-cordales.jpg",
-    autor: "Dr. Carlos Ramírez",
-    fecha: "2024-01-20",
+**Consejos para recuperarse tras la extracción:**
+- **Gasa estéril para el sangrado:** mantener una gasa estéril doblada sobre la zona mordiendo con la boca cerrada durante 15 a 30 minutos (o según indicación clínica) hasta controlar el sangrado.
+- **Compresas frías:** durante las primeras dos horas, aplicar hielo envuelto en una servilleta o toalla (nunca directo sobre la piel) en intervalos de 5 minutos de frío por 15 minutos de descanso para reducir la inflamación y el dolor.
+- **Ejercicios suaves:** es normal sentir dificultad para abrir la boca los primeros días; abrir y cerrar suavemente y de manera progresiva ayuda a recuperar el movimiento mandibular.`,
+    imagen: img2,
+    autor: "OdontoCúcuta S.A.",
+    fecha: "2017-05-17",
     categoria: "Cirugía",
-    tags: ["cordales", "terceros molares", "cirugía", "exodoncia", "piezocirugía"],
-    tiempoLectura: "7 min",
+    tags: ["cordales", "cirugía maxilofacial", "exodoncia", "cuidados"],
+    tiempoLectura: "5 min",
   },
   {
     slug: "prevencion-infecciones-odontologia",
     titulo: "Prevención de infecciones en odontología",
-    extracto: "Protocolos de bioseguridad, esterilización, barreras y vigilancia epidemiológica para práctica dental segura post-COVID.",
-    contenido: `La odontología genera aerosoles de alto riesgo. La prevención de infecciones cruzadas es pilar de la práctica ética y legal.
+    extracto: "Protocolos de barreras de protección, esterilización en autoclave y desinfección de instrumental para una atención odontológica segura.",
+    contenido: `La manipulación de la cavidad oral implica contacto directo entre el paciente y el personal asistencial, generando exposición permanente a sangre, saliva, mucosas y piezas dentarias. Por ello, las medidas de prevención y control de infecciones tienen como objetivo reducir el riesgo de transmisión tanto entre el personal de salud y el paciente como de infecciones cruzadas entre pacientes.
 
-**Jerarquía de controles (OMS/CDC):**
-1. **Eliminación**: Teleodontología para triaje, diferir electivos en brotes
-2. **Sustitución**: Instrumental desechable vs reutilizable
-3. **Controles de ingeniería**: Aspiración alto volumen (HVE), extracción local, presión negativa, UV-C, filtros HEPA
-4. **Controles administrativos**: Cuestionario salud, temperatura, aforo, circuitos "limpio/sucio"
-5. **EPP**: Bata impermeable, doble guante, gorro, gafas/pantalla, FFP2/KN95 + respirador elastomérico para AGP
+**Mecanismos de transmisión y barreras:**
+Las infecciones pueden transmitirse por contacto directo con sangre o secreciones, por contacto indirecto con instrumental contaminado o por los aerosoles generados durante los procedimientos. En consecuencia, es obligatorio el uso de barreras de protección personal (gorro, tapabocas, guantes y bata) y ambiental, junto con la adecuada disposición de desechos.
 
-**Esterilización y trazabilidad:**
-- Autoclave clase B (vacío fraccionado) - ciclos 134°C/3.5 min
-- Indicadores químicos (clase 1, 4, 5, 6) en cada paquete
-- Test Bowie-Dick diario + esporas biológicas semanales (Geobacillus stearothermophilus)
-- Trazabilidad: etiqueta lote/fecha/operador/esterilizador en cada paquete
-- Almacenamiento estéril: zona limpia, temperatura/humedad controlada, vida útil 30-60 días
+**Clasificación del instrumental y esterilización:**
+- **Artículos críticos:** instrumentos quirúrgicos o cortopunzantes que penetran tejidos blandos o duros (cirugía, endodoncia, periodoncia). Deben esterilizarse en autoclave entre cada uso.
+- **Artículos semicríticos:** instrumentos en contacto con mucosas o fluidos sin penetrarlos (examen, operatoria, ortodoncia, prótesis).
+- **Artículos no críticos:** elementos o superficies de la unidad en contacto frecuente con aerosoles o manos del operador (controles del sillón, lámpara de fotocurado, mangueras, jeringa triple), los cuales requieren desinfección de nivel intermedio entre paciente y paciente.
 
-**Superficies y agua:**
-- Desinfección superficies clínicas: amonio cuaternario/peróxido H2O2 (tiempo contacto 1-3 min)
-- Líneas de unidad dental: tratamiento continuo (peróxido 0.1% / cloro 200 ppm) + purga 2 min entre pacientes + shock mensual
-- Agua < 200 UFC/mL (CDC) / < 100 UFC/mL (UE)
-
-**Vigilancia:** Registro de incidentes (punzocortantes, exposición fluidos), PEP VIH/HBV/HCV, vacunación personal (HBV obligatoria, refuerzo anti-HBs >10 mUI/mL).`,
-    imagen: "/images/blog/bioseguridad.jpg",
-    autor: "Dr. Ricardo Peña",
-    fecha: "2023-11-10",
+**Procesamiento y estandarización por paciente:**
+Antes de la esterilización en autoclave, el instrumental se lava cuidadosamente para eliminar materia orgánica utilizando barreras protectoras. Se recomienda emplear un set individual estandarizado por paciente, esterilizar las piezas de mano de alta y baja velocidad y contraángulos entre atenciones, purgar las jeringas triples y desinfectar las fibras ópticas con alcohol al 70% y cubierta protectora.`,
+    imagen: img8,
+    autor: "OdontoCúcuta S.A.",
+    fecha: "2017-01-11",
     categoria: "Bioseguridad",
-    tags: ["bioseguridad", "esterilización", "COVID-19", "aerosoles", "EPP", "autoclave"],
-    tiempoLectura: "8 min",
+    tags: ["bioseguridad", "esterilización", "autoclave", "seguridad del paciente"],
+    tiempoLectura: "5 min",
   },
   {
-    slug: "carillas-porcelana-vs-resina",
-    titulo: "Carillas de porcelana vs resina compuesta: ¿Cuál elegir?",
-    extracto: "Comparativa de durabilidad, estética, costo, indicaciones y mantenimiento para tomar la mejor decisión en tu diseño de sonrisa.",
-    contenido: `**Carillas de Porcelana (E.max / Feldespática / Zirconia multicapa)**
-- Vida útil: 15-20+ años
-- Estética: Translucidez, fluorescencia, caracterización natural insuperable
-- Resistencia: 350-400 MPa (E.max) / 900+ MPa (Zirconia)
-- Resistencia a manchas: Excelente (superficie vitrificada)
-- Preparación: 0.3-0.7 mm (mínima con DSD/mock-up)
-- Costo: $$$$ (alta inversión inicial)
-- Reparabilidad: Difícil (fractura = reemplazo)
-- Número de citas: 3-4 (DSD, preparación, provisional, cementado)
+    slug: "visite-al-odontologo",
+    titulo: "Visite al odontólogo con regularidad",
+    extracto: "Las revisiones cada seis meses y las limpiezas profesionales mantienen tus dientes y encías sanos y evitan problemas mayores.",
+    contenido: `El primer paso para cuidar tu salud oral es contar con un equipo odontológico de confianza y programar tus controles periódicos. La mayoría de las consultas preventivas son revisiones de rutina que permiten detectar cambios a tiempo.
 
-**Carillas de Resina Compuesta (Directas / Inyectadas / Stratificadas)**
-- Vida útil: 5-7 años (pulido anual requerido)
-- Estética: Muy buena en manos expertas (técnica estratificada), menor profundidad óptica
-- Resistencia: 120-180 MPa (nanohíbridas/nano-orísticas)
-- Resistencia a manchas: Moderada (porosidad matriz resinosa)
-- Preparación: 0-0.3 mm (aditiva, más conservadora)
-- Costo: $$ (40-60% porcelana)
-- Reparabilidad: Fácil (reparación adhesiva en consulta)
-- Número de citas: 1-2 (directas) / 2-3 (inyectadas con molde)
+Las revisiones regulares —idealmente cada seis meses— y las limpiezas profesionales ayudan a que tus dientes y encías permanezcan limpios, conserven su salud por más tiempo y eviten la aparición de caries avanzadas o enfermedades periodontales.
 
-**Indicaciones ideales:**
-| Situación | Recomendación |
-|-----------|---------------|
-| Cambio color severo (tetraciclinas, fluorosis) | Porcelana (opacidad controlable) |
-| Diastemas múltiples / forma | Porcelana o Resina inyectada (Bioclear) |
-| Fracturas incisales / desgaste leve | Resina estratificada (conservadora) |
-| Paciente joven (< 20 años) | Resina (reversible, pulpa grande) |
-| Bruxismo severo no controlado | Ninguna (tratar causa primero) |
-| Presupuesto limitado | Resina (planificar upgrade futuro) |
-
-**Mantenimiento:** Control 6 meses, pulido profesional, férula de descarga nocturna, evitar hábitos parafuncionales (morder uñas, hielo, abrir envases).`,
-    imagen: "/images/blog/carillas-comparativa.jpg",
-    autor: "Dr. Andrés Martínez",
-    fecha: "2024-03-05",
-    categoria: "Estética",
-    tags: ["carillas", "porcelana", "resina", "diseño sonrisa", "estética dental", "DSD"],
-    tiempoLectura: "6 min",
+**¿Traerás a los más pequeños?**
+La atención odontopediátrica busca ofrecer un ambiente amigable y tranquilo para que los niños se sientan cómodos desde su llegada. Un entorno positivo ayuda a eliminar el temor al consultorio dental y convierte el cuidado de los dientes en un hábito agradable para toda la vida.`,
+    imagen: img1,
+    autor: "OdontoCúcuta S.A.",
+    fecha: "2016-10-22",
+    categoria: "Prevención",
+    tags: ["prevención", "limpieza dental", "control", "odontopediatría"],
+    tiempoLectura: "2 min",
   },
   {
-    slug: "implantes-carga-inmediata",
-    titulo: "Implantes de carga inmediata: Dientes fijos en 24 horas",
-    extracto: "La técnica All-on-4/All-on-6 permite rehabilitar arcadas completas con implantes y prótesis fija provisional el mismo día de la cirugía.",
-    contenido: `**¿Qué es la carga inmediata?**
-Colocación de implantes y prótesis fija atornillada provisional en ≤ 48h post-cirugía. Requiere estabilidad primaria ≥ 35 Ncm (torque de inserción) y soporte óseo adecuado.
+    slug: "cuidado-bucal-ninos",
+    titulo: "Cuidado bucal en niños",
+    extracto: "Desde antes de la salida del primer diente hasta la erupción de los permanentes: guía práctica para padres.",
+    contenido: `Incluso antes de que aparezca el primer diente, es recomendable limpiar las encías del bebé con una toallita húmeda limpia o un masajeador de goma infantil. Una vez erupcionan los primeros dientes, deben cepillarse dos veces al día con un cepillo de cerdas suaves.
 
-**All-on-4 / All-on-6 (Nobel Biocare / Straumann / MegaGen):**
-- 4-6 implantes por arcada (2 rectos anterior + 2-4 inclinados 30-45° posterior)
-- Evita injertos óseos en maxilares atróficos (seno maxilar, nervio dentario)
-- Prótesis híbrida (Toronto Bridge) atornillada: resina PMMA + barra Ti/CoCr o zirconia monolítica
-- Conversión a definitiva a 4-6 meses (zirconia / cerámica)
+Debajo de los dientes de leche se forman y posicionan las raíces de los dientes permanentes. Diversos estudios señalan que los niños que presentan caries en sus dientes temporales tienen mayor probabilidad de desarrollarlas en la edad adulta; por eso es fundamental cuidarlos y priorizar la higiene cuando comienzan a salir los dientes permanentes que los acompañarán toda la vida.
 
-**Candidatos ideales:**
-- Edéntulos totales o dentición terminal (pocas piezas no restaurables)
-- Calidad ósea tipo I-III (Misch)
-- Compromiso higiene y controles (riesgo periimplantitis)
-- No fumadores o cesación ≥ 2 meses
-- Expectativas realistas (prótesis provisional ≠ definitiva)
-
-**Ventajas vs convencional:**
-- Tiempo total: 1 día vs 6-12 meses
-- Función masticatoria inmediata (dieta blanda 6-8 sem)
-- Evita prótesis removible transitoria (impacto psicológico)
-- Menor morbilidad (menos cirugías, menos injertos)
-- Costo total comparable (menos procedimientos accesorios)
-
-**Riesgos y complicaciones:**
-- Fallo implante por micromovimiento (> 150 µm)
-- Fractura prótesis provisional (resina PMMA)
-- Periimplantitis por higiene deficiente
-- Necesidad de rebases / ajustes oclusales frecuentes
-
-**Protocolo digital:** CBCT + escáner intraoral → planificación 3D (coDiagnostiX / DTX Studio) → guía quirúrgica impresa 3D → cirugía guiada flapless → escaneo post-operatorio → diseño CAD/CAM prótesis → fresado/impresión 3D → entrega misma tarde.`,
-    imagen: "/images/blog/all-on-4.jpg",
-    autor: "Dr. Carlos Ramírez",
-    fecha: "2024-04-12",
-    categoria: "Implantología",
-    tags: ["implantes", "carga inmediata", "All-on-4", "All-on-6", "rehabilitación total", "cirugía guiada"],
-    tiempoLectura: "9 min",
+**Hábitos saludables en casa:**
+- Reducir los refrigerios altos en azúcares o harinas refinadas entre comidas.
+- Limitar las bebidas azucaradas y evitar que el niño se duerma con el biberón con líquidos azucarados durante la siesta o la noche.
+- Acudir a revisiones odontológicas periódicas: los niños también cuentan con opciones preventivas y diagnósticas como selladores dentales, radiografías de control y seguimiento ortodóncico temprano.`,
+    imagen: img6,
+    autor: "OdontoCúcuta S.A.",
+    fecha: "2016-10-22",
+    categoria: "Odontopediatría",
+    tags: ["niños", "odontopediatría", "higiene infantil", "dientes de leche"],
+    tiempoLectura: "3 min",
   },
 ]
 
-export const sedes: Sede[] = [
-  {
-    id: "caobos",
-    nombre: "Sede Principal Caobos",
-    direccion: "Avenida 3E # 13A-07, Barrio Caobos",
-    telefono: "+57 607 595 5068",
-    celular: "+57 318 144 1442",
-    email: "caobos@odontocucuta.com",
-    horario: "Lun-Vie: 7:00 AM - 7:00 PM | Sáb: 8:00 AM - 2:00 PM",
-    mapaUrl: "https://goo.gl/maps/caobos-odontocucuta",
-    imagen: "/images/sedes/sede-caobos.jpg",
-  },
-  {
-    id: "libertad",
-    nombre: "Sede Libertad",
-    direccion: "Calle 10 # 5-45, Centro",
-    telefono: "+57 607 501 0331",
-    celular: "+57 316 471 4020",
-    email: "libertad@odontocucuta.com",
-    horario: "Lun-Vie: 7:30 AM - 6:00 PM | Sáb: 8:00 AM - 1:00 PM",
-    mapaUrl: "https://goo.gl/maps/libertad-odontocucuta",
-    imagen: "/images/sedes/sede-libertad.jpg",
-  },
-  {
-    id: "atalaya",
-    nombre: "Sede Atalaya",
-    direccion: "Avenida 4 # 18-30, Atalaya",
-    telefono: "+57 607 501 0370",
-    celular: "+57 316 468 2016",
-    email: "atalaya@odontocucuta.com",
-    horario: "Lun-Vie: 7:30 AM - 6:00 PM | Sáb: 8:00 AM - 1:00 PM",
-    mapaUrl: "https://goo.gl/maps/atalaya-odontocucuta",
-    imagen: "/images/sedes/sede-atalaya.jpg",
-  },
-  {
-    id: "pamplona",
-    nombre: "Sede Pamplona",
-    direccion: "Carrera 6 # 7-25, Centro Histórico",
-    telefono: "",
-    celular: "+57 312 521 6991",
-    email: "pamplona@odontocucuta.com",
-    horario: "Lun-Vie: 8:00 AM - 5:00 PM | Sáb: 8:00 AM - 12:00 PM",
-    mapaUrl: "https://goo.gl/maps/pamplona-odontocucuta",
-    imagen: "/images/sedes/sede-pamplona.jpg",
-  },
-]
+function formatTelefonoLocal(tel: string): string {
+  if (!tel) return ""
+  if (tel.length === 10 && tel.startsWith("607")) {
+    return `${tel.slice(0, 3)} ${tel.slice(3, 6)} ${tel.slice(6)}`
+  }
+  return tel
+}
 
-export const convenios: Convenio[] = [
-  { id: "1", nombre: "Nueva EPS", logo: "/images/convenios/nueva-eps.svg", descripcion: "Cobertura en plan de beneficios en salud (PBS) y planes complementarios." },
-  { id: "2", nombre: "Salud Total EPS", logo: "/images/convenios/salud-total.svg", descripcion: "Atención odontológica integral para afiliados y beneficiarios." },
-  { id: "3", nombre: "Sanitas EPS", logo: "/images/convenios/sanitas.svg", descripcion: "Servicios de odontología general, ortodoncia y cirugía según plan." },
-  { id: "4", nombre: "Sura EPS", logo: "/images/convenios/sura.svg", descripcion: "Red de prestadores odontológicos con cobertura nacional." },
-  { id: "5", nombre: "Comfenalco", logo: "/images/convenios/comfenalco.svg", descripcion: "Caja de compensación familiar con planes odontológicos familiares." },
-  { id: "6", nombre: "Comfamiliar", logo: "/images/convenios/comfamiliar.svg", descripcion: "Subsidio familiar aplicable a tratamientos odontológicos." },
-  { id: "7", nombre: "Colpatria / Scotiabank", logo: "/images/convenios/colpatria.svg", descripcion: "Crédito de libre inversión para tratamientos odontológicos." },
-  { id: "8", nombre: "Banco de Bogotá", logo: "/images/convenios/banco-bogota.svg", descripcion: "Financiación preferencial para procedimientos estéticos y de alta complejidad." },
-  { id: "9", nombre: "Tu Crédito / Credifinanciera", logo: "/images/convenios/tu-credito.svg", descripcion: "Crédito rápido sin codeudor para tratamientos dentales." },
-  { id: "10", nombre: "Addi / Kueski Pay", logo: "/images/convenios/addi.svg", descripcion: "Compra ahora, paga después (BNPL) en 3-12 cuotas sin interés." },
-]
+function formatCelularLocal(cel: string): string {
+  if (cel.length === 10) {
+    return `${cel.slice(0, 3)} ${cel.slice(3, 6)} ${cel.slice(6)}`
+  }
+  return cel
+}
 
-export const afiliaciones: Afiliacion[] = [
-  {
-    id: "plan-oro",
-    nombre: "Plan Oro",
-    nivel: "oro",
-    precioMensual: "$129.900 / mes",
-    descripcion: "La suscripción más completa con los mayores descuentos y beneficios exclusivos para tu salud bucal.",
-    destacado: true,
-    beneficios: [
-      "Hasta 30% de descuento en todos los tratamientos",
-      "Valoración general y diagnóstico sin costo (2 veces al año)",
-      "Limpieza dental profesional incluida cada 6 meses",
-      "Ortodoncia e implantes con descuento preferencial",
-      "Soporte prioritario y agendamiento de citas inmediato",
-      "Miembro del titular + hasta 3 beneficiarios",
-    ],
-  },
-  {
-    id: "plan-plata",
-    nombre: "Plan Plata",
-    nivel: "plata",
-    precioMensual: "$89.900 / mes",
-    descripcion: "El equilibrio perfecto entre beneficios y precio para mantener una sonrisa saludable todo el año.",
-    beneficios: [
-      "Hasta 20% de descuento en tratamientos",
-      "Valoración general y diagnóstico sin costo (1 vez al año)",
-      "Limpieza dental profesional incluida 1 vez al año",
-      "Descuentos en ortodoncia y estética dental",
-      "Miembro del titular + 1 beneficiario",
-    ],
-  },
-  {
-    id: "plan-bronce",
-    nombre: "Plan Bronce",
-    nivel: "bronce",
-    precioMensual: "$49.900 / mes",
-    descripcion: "Acceso a precios preferenciales y descuentos base para empezar a cuidar tu salud bucal.",
-    beneficios: [
-      "Hasta 10% de descuento en tratamientos",
-      "Valoración general y diagnóstico con descuento",
-      "Tarifas preferenciales en urgencias",
-      "Plan individual",
-    ],
-  },
-]
+export const sedes: Sede[] = sedesConfig.map((s) => ({
+  id: s.id,
+  nombre: s.nombre,
+  nombreCorto: s.nombreCorto,
+  direccion: s.direccion,
+  telefono: formatTelefonoLocal(s.telefono),
+  celular: formatCelularLocal(s.celular),
+  email: s.email,
+  horario: s.horarioTexto,
+  mapaUrl: s.mapaUrl,
+}))
 
-export const testimonios: Testimonio[] = [
-  {
-    id: "1",
-    nombre: "María Fernanda G.",
-    tratamiento: "Ortodoncia Invisalign + Blanqueamiento",
-    texto: "Llegué con miedo al dentista y apiñamiento severo. El equipo me explicó todo con paciencia. Hoy sonrío sin taparme la boca. El proceso Invisalign fue discreto y cómodo. ¡Gracias Dra. Gómez y equipo!",
-    foto: "/images/testimonios/maria-fernanda.jpg",
-    rating: 5,
-    fecha: "2024-03-15",
-  },
-  {
-    id: "2",
-    nombre: "Carlos Alberto R.",
-    tratamiento: "All-on-4 (Arcada superior completa)",
-    texto: "Tenía prótesis removible hace 10 años y no podía comer bien. La cirugía All-on-4 fue indolora con sedación. Al día siguiente tenía dientes fijos provisionales. A los 6 meses me pusieron la zirconia definitiva. Cambió mi vida.",
-    foto: "/images/testimonios/carlos-alberto.jpg",
-    rating: 5,
-    fecha: "2024-01-22",
-  },
-  {
-    id: "3",
-    nombre: "Ana Lucía P. (madre de Santiago, 6 años)",
-    tratamiento: "Odontopediatría + Sellantes + Flúor",
-    texto: "Mi hijo tenía pánico al dentista. La Dra. Herrera usó 'gas de la risa' y en 20 minutos le hizo sellantes y flúor sin que llorara. Ahora pide ir al dentista. El programa 'Sonrisa Sin Miedo' funciona de verdad.",
-    foto: "/images/testimonios/ana-lucia.jpg",
-    rating: 5,
-    fecha: "2024-04-10",
-  },
-  {
-    id: "4",
-    nombre: "Roberto J. V.",
-    tratamiento: "Implante unitario + Corona zirconia",
-    texto: "Perdí un molar por fractura. El Dr. Ramírez me puso implante Straumann con carga inmediata (corona provisional a las 48h). A los 3 meses corona de zirconia definitiva. Ni se nota que no es mi diente natural.",
-    foto: "/images/testimonios/roberto.jpg",
-    rating: 5,
-    fecha: "2023-11-05",
-  },
-  {
-    id: "5",
-    nombre: "Patricia M.",
-    tratamiento: "Carillas E.max (10 piezas superiores)",
-    texto: "Quería mejorar mi sonrisa sin tallar mucho diente. El Dr. Martínez hizo Digital Smile Design, me mostró el mock-up y aprobamos. Carillas E.max ultrafinas (0.3mm). Resultado natural, nadie dice 'se ve hecho', dicen 'qué linda sonrisa'.",
-    foto: "/images/testimonios/patricia.jpg",
-    rating: 5,
-    fecha: "2024-02-28",
-  },
-  {
-    id: "6",
-    nombre: "Jorge L.",
-    tratamiento: "Periodoncia regenerativa + Implantes",
-    texto: "Tenía periodontitis avanzada, movilidad y pérdida ósea. La Dra. Vargas me hizo cirugía regenerativa con Emdogain + PRF + injerto. Salvó 8 dientes que otros querían extraer. Luego implantes en zonas perdidas. Equipo de primera.",
-    foto: "/images/testimonios/jorge.jpg",
-    rating: 5,
-    fecha: "2023-09-18",
-  },
-]
+const aniosTrayectoria = Math.max(30, new Date().getFullYear() - siteConfig.anioInicio)
 
 export const estadisticas: Estadistica[] = [
-  { label: "Pacientes atendidos", valor: "45,000+", icono: "Users" },
-  { label: "Años de experiencia", valor: "30+", icono: "Award" },
-  { label: "Especialistas certificados", valor: "12+", icono: "GraduationCap" },
+  { label: `Años de trayectoria (desde ${siteConfig.anioInicio})`, valor: `${aniosTrayectoria}+`, icono: "Award" },
   { label: "Sedes en Norte de Santander", valor: "4", icono: "MapPin" },
-  { label: "Implantes colocados", valor: "3,200+", icono: "Bone" },
-  { label: "Sonrisas diseñadas (DSD)", valor: "1,800+", icono: "Smile" },
-  { label: "Casos de ortodoncia", valor: "2,500+", icono: "AlignCenterHorizontal" },
-  { label: "Cirugías maxilofaciales", valor: "850+", icono: "Scalpel" },
+  { label: "Especialidades odontológicas", valor: "11", icono: "Stethoscope" },
+  { label: "Convenios empresariales activos", valor: "41", icono: "Building2" },
 ]

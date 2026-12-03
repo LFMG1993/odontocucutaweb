@@ -131,7 +131,6 @@ export const DoctorArchivosPage: React.FC = () => {
           <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
             Archivos de la clínica
           </h1>
-          <p className="text-xs text-slate-500">Documentos compartidos · solo lectura</p>
         </div>
         <button
           onClick={refrescar}

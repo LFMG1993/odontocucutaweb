@@ -3,7 +3,7 @@ import {
   StatsSection,
   ServiciosDestacados,
   PorQueElegirnos,
-  TestimoniosSection,
+  AfiliateYConveniosSection,
   FAQSection,
 } from "@/components/landing/sections/homepage"
 import { SEO } from "@/components/shared"
@@ -13,14 +13,14 @@ export function HomePage() {
     <div className="min-h-screen">
       <SEO
         title="Clínica Odontológica en Cúcuta"
-        description="OdontoCúcuta S.A.: asistencia odontológica completa. Ortodoncia, implantología, endodoncia, cirugía maxilofacial y más en Cúcuta, con 4 sedes en Norte de Santander. Agenda tu valoración sin compromiso."
+        description="OdontoCúcuta S.A.: asistencia odontológica completa desde 1992. Ortodoncia, implantología, endodoncia, cirugía maxilofacial, odontología láser y más en 4 sedes de Norte de Santander."
         canonicalUrl="/"
       />
       <HeroSection />
       <StatsSection />
       <ServiciosDestacados />
       <PorQueElegirnos />
-      <TestimoniosSection />
+      <AfiliateYConveniosSection />
       <FAQSection />
     </div>
   )

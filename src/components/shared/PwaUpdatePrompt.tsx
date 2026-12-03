@@ -3,27 +3,122 @@ import { RefreshCw, Sparkles } from 'lucide-react'
 import { Modal } from '@/components/ui'
 import { Button } from './Button'
 
-const CHECK_INTERVAL_MS = 15 * 60 * 1000
-const CHECK_THROTTLE_MS = 60 * 1000
+const CHECK_INTERVAL_MS = 5 * 60 * 1000
+const CHECK_THROTTLE_MS = 30 * 1000
+const SKIP_WAITING_TIMEOUT_MS = 1500
+const REVALIDATE_TIMEOUT_MS = 1200
+
+async function clearAllCaches(): Promise<void> {
+  if (typeof window === 'undefined' || !('caches' in window)) return
+  try {
+    const keys = await window.caches.keys()
+    await Promise.all(keys.map((key) => window.caches.delete(key)))
+  } catch {
+    // Ignorar errores de Cache Storage en navegadores restringidos
+  }
+}
+
+async function unregisterAllServiceWorkers(): Promise<void> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations()
+    await Promise.all(registrations.map((reg) => reg.unregister()))
+  } catch {
+    // Ignorar errores al desregistrar workers
+  }
+}
+
+async function revalidateDocumentCache(): Promise<void> {
+  if (typeof window === 'undefined') return
+  const controller = new AbortController()
+  const timeoutId = window.setTimeout(() => controller.abort(), REVALIDATE_TIMEOUT_MS)
+  try {
+    await fetch(window.location.href, {
+      cache: 'reload',
+      credentials: 'same-origin',
+      signal: controller.signal,
+    })
+  } catch {
+    // Ignorar si hay red lenta o sin conexión
+  } finally {
+    window.clearTimeout(timeoutId)
+  }
+}
 
 export const PwaUpdatePrompt: FC = () => {
   const registrationRef = useRef<ServiceWorkerRegistration | null>(null)
   const lastCheckRef = useRef<number>(0)
-  const updatingByUserRef = useRef<boolean>(false)
+  const updatingRef = useRef<boolean>(false)
   const reloadedRef = useRef<boolean>(false)
+  const chunkErrorRef = useRef<boolean>(false)
 
-  const [needRefresh, setNeedRefresh] = useState(false)
-  const [chunkError, setChunkError] = useState(false)
+  const [updateAvailable, setUpdateAvailable] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
-  const [dismissed, setDismissed] = useState(false)
 
-  const checkForUpdate = useCallback(async () => {
+  const performHardRefresh = useCallback(async () => {
+    if (updatingRef.current || reloadedRef.current) return
+    updatingRef.current = true
+    setIsUpdating(true)
+
+    const finalizeReload = async (stuckFallback: boolean) => {
+      if (reloadedRef.current) return
+      reloadedRef.current = true
+
+      if (stuckFallback || chunkErrorRef.current) {
+        await clearAllCaches()
+        if (stuckFallback) {
+          await unregisterAllServiceWorkers()
+        }
+      }
+
+      await revalidateDocumentCache()
+      window.location.reload()
+    }
+
+    const registration = registrationRef.current
+    const waitingWorker = registration?.waiting
+
+    if (waitingWorker && 'serviceWorker' in navigator) {
+      let resolved = false
+
+      const onControllerChange = () => {
+        if (resolved) return
+        resolved = true
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
+        void finalizeReload(false)
+      }
+
+      navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
+
+      window.setTimeout(() => {
+        if (resolved) return
+        resolved = true
+        navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
+        void finalizeReload(true)
+      }, SKIP_WAITING_TIMEOUT_MS)
+
+      try {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' })
+      } catch {
+        if (!resolved) {
+          resolved = true
+          navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange)
+          await finalizeReload(true)
+        }
+      }
+      return
+    }
+
+    await finalizeReload(true)
+  }, [])
+
+  const checkForUpdate = useCallback(async (bypassThrottle = false) => {
     const registration = registrationRef.current
     if (!registration || registration.installing) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
 
     const now = Date.now()
-    if (now - lastCheckRef.current < CHECK_THROTTLE_MS) return
+    if (!bypassThrottle && now - lastCheckRef.current < CHECK_THROTTLE_MS) return
     lastCheckRef.current = now
 
     try {
@@ -36,6 +131,9 @@ export const PwaUpdatePrompt: FC = () => {
       })
       if (resp.status !== 200) return
       await registration.update()
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        setUpdateAvailable(true)
+      }
     } catch {
       // Silencia fallos puntuales de red al comprobar actualizaciones
     }
@@ -44,8 +142,8 @@ export const PwaUpdatePrompt: FC = () => {
   useEffect(() => {
     const handlePreloadError = (event: Event) => {
       event.preventDefault()
-      setChunkError(true)
-      setDismissed(false)
+      chunkErrorRef.current = true
+      setUpdateAvailable(true)
     }
 
     window.addEventListener('vite:preloadError', handlePreloadError)
@@ -58,33 +156,34 @@ export const PwaUpdatePrompt: FC = () => {
 
     let cancelled = false
     let activeRegistration: ServiceWorkerRegistration | null = null
+    let hadController = Boolean(navigator.serviceWorker.controller)
 
-    const markUpdateAvailable = () => {
-      if (cancelled) return
-      setNeedRefresh(true)
-      setDismissed(false)
+    const markUpdateReady = () => {
+      if (cancelled || updatingRef.current) return
+      setUpdateAvailable(true)
     }
 
-    const handleUpdateFound = () => {
-      const installing = activeRegistration?.installing
-      if (!installing) return
-
-      installing.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-          markUpdateAvailable()
+    const trackInstalling = (worker: ServiceWorker | null) => {
+      if (!worker) return
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+          markUpdateReady()
         }
       })
     }
 
+    const handleUpdateFound = () => {
+      trackInstalling(activeRegistration?.installing ?? null)
+    }
+
     const handleControllerChange = () => {
-      if (reloadedRef.current) return
-      if (updatingByUserRef.current) {
-        reloadedRef.current = true
-        window.location.reload()
-      } else {
-        // Si otro proceso/pestaña activó un nuevo SW, sugerimos recargar esta vista
-        markUpdateAvailable()
+      // Ignorar el primer claim cuando no había controlador previo (instalación inicial o tras desregistrar)
+      if (!hadController) {
+        hadController = true
+        return
       }
+      if (updatingRef.current || reloadedRef.current) return
+      markUpdateReady()
     }
 
     navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange)
@@ -97,10 +196,13 @@ export const PwaUpdatePrompt: FC = () => {
         registrationRef.current = registration
 
         if (registration.waiting && navigator.serviceWorker.controller) {
-          markUpdateAvailable()
+          markUpdateReady()
+        } else if (registration.installing) {
+          trackInstalling(registration.installing)
         }
 
         registration.addEventListener('updatefound', handleUpdateFound)
+        void checkForUpdate(true)
       })
       .catch((err) => {
         console.error('Error al registrar el Service Worker:', err)
@@ -116,11 +218,17 @@ export const PwaUpdatePrompt: FC = () => {
       }
     }
 
+    const handleFocusOrPageShow = () => {
+      void checkForUpdate()
+    }
+
     const handleOnline = () => {
       void checkForUpdate()
     }
 
     document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('focus', handleFocusOrPageShow)
+    window.addEventListener('pageshow', handleFocusOrPageShow)
     window.addEventListener('online', handleOnline)
 
     return () => {
@@ -128,83 +236,44 @@ export const PwaUpdatePrompt: FC = () => {
       window.clearInterval(intervalId)
       window.removeEventListener('vite:preloadError', handlePreloadError)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('focus', handleFocusOrPageShow)
+      window.removeEventListener('pageshow', handleFocusOrPageShow)
       window.removeEventListener('online', handleOnline)
       navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange)
       activeRegistration?.removeEventListener('updatefound', handleUpdateFound)
     }
   }, [checkForUpdate])
 
-  const open = (needRefresh || chunkError) && !dismissed
-
-  const handleLater = () => {
-    if (isUpdating) return
-    setDismissed(true)
-    if (!needRefresh && chunkError) {
-      setChunkError(false)
-    }
-  }
-
-  const handleUpdate = () => {
-    setIsUpdating(true)
-    updatingByUserRef.current = true
-
-    const reloadNow = () => {
-      if (reloadedRef.current) return
-      reloadedRef.current = true
-      window.location.reload()
-    }
-
-    window.setTimeout(reloadNow, 1500)
-
-    const waitingWorker = registrationRef.current?.waiting
-    if (waitingWorker) {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' })
-      return
-    }
-
-    reloadNow()
-  }
-
   return (
     <Modal
-      open={open}
-      onClose={handleLater}
+      open={updateAvailable}
+      onClose={() => {}}
+      centered
       closeOnBackdrop={false}
-      hideCloseButton={isUpdating}
-      title="Nueva actualización disponible"
-      description="Hay una versión más reciente de Odontocúcuta lista para cargar."
-      icon={<RefreshCw className="w-5 h-5" aria-hidden="true" />}
+      closeOnEscape={false}
+      hideCloseButton
+      title="Nueva versión disponible"
+      description="Hay una actualización obligatoria de Odontocúcuta lista para cargar."
+      icon={<RefreshCw className={`w-5 h-5 ${isUpdating ? 'animate-spin' : ''}`} aria-hidden="true" />}
       size="sm"
       footer={
-        <>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={handleLater}
-            disabled={isUpdating}
-            className="rounded-xl text-xs text-slate-600"
-          >
-            Más tarde
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            isLoading={isUpdating}
-            onClick={handleUpdate}
-            className="rounded-xl text-xs bg-[#1D358E] hover:bg-[#15276b] text-white font-bold"
-          >
-            {isUpdating ? 'Actualizando...' : 'Actualizar ahora'}
-          </Button>
-        </>
+        <Button
+          type="button"
+          variant="primary"
+          size="md"
+          isLoading={isUpdating}
+          onClick={() => void performHardRefresh()}
+          className="w-full rounded-xl text-xs bg-[#1D358E] hover:bg-[#15276b] text-white font-bold"
+        >
+          {isUpdating ? 'Actualizando aplicación...' : 'Actualizar ahora'}
+        </Button>
       }
     >
       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 leading-relaxed flex items-start gap-2.5">
         <Sparkles className="w-4 h-4 text-[#1D358E] shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          Actualiza ahora para cargar la versión más reciente y evitar que el navegador mantenga
-          pantallas o sesiones en caché anterior.
+          Presiona <strong>Actualizar ahora</strong> para limpiar la caché anterior y cargar la
+          versión más reciente de la plataforma.
         </p>
       </div>
     </Modal>

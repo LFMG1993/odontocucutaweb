@@ -27,34 +27,52 @@ export interface DoctorProfile {
   must_change_password: number | boolean
 }
 
+export interface PagoPrevioLiquidacion {
+  periodo: string
+  periodo_label: string
+  fecha_realizacion_original: string
+  folio_boleta: string
+  valor_pagado: number
+}
+
+export interface EstadoLiquidacionItem {
+  codigo: 'LIQUIDADO' | 'YA_LIQUIDADO_ANTERIORMENTE' | string
+  etiqueta: string
+  es_informativo: boolean
+  mensaje_profesional: string | null
+  pago_previo: PagoPrevioLiquidacion | null
+}
+
 export interface ProcedimientoLiquidado {
   id_detalle_dl: number
   fecha_realizacion: string
-  id_prestacion_dl: number
+  id_prestacion_dl?: number
   nombre_prestacion: string
-  codigo_cups: string
-  sede: string
-  id_sucursal_dl: number
-  convenio_tratamiento: string
-  paciente_nombre: string
-  paciente_documento: string
-  paciente_convenio: string
-  nombre_tratamiento: string
-  monto_pagado_procedimiento: number
-  tarifa_base_clinica: number
+  codigo_cups?: string
+  sede?: string
+  id_sucursal_dl?: number
+  convenio_tratamiento?: string
+  paciente_nombre?: string
+  paciente_documento?: string
+  paciente_convenio?: string
+  nombre_tratamiento?: string
+  monto_pagado_procedimiento?: number
+  tarifa_base_clinica?: number
   pago_profesional: number
-  explicacion: string
-  porcentaje_pagado_paciente: number
-  base_calculo: number
-  folio_boleta: string
-  fecha_boleta: string
-  clasificacion_factura: string
-  garantia: number
+  explicacion?: string
+  porcentaje_pagado_paciente?: number
+  base_calculo?: number
+  folio_boleta?: string
+  fecha_boleta?: string
+  clasificacion_factura?: string
+  garantia?: number
   es_deduccion_laboratorio?: boolean
   id_trabajo_lab?: number
   costo_lab?: number
   pct_lab?: number
   deduccion_lab?: number
+  ya_liquidado_anteriormente?: boolean
+  estado_liquidacion?: EstadoLiquidacionItem | null
 }
 
 export interface ResumenLiquidacion {
@@ -62,16 +80,23 @@ export interface ResumenLiquidacion {
   total_bruto_procedimientos?: number
   total_deducciones_laboratorio?: number
   total_procedimientos: number
+  total_ya_liquidados_periodo_anterior?: number
   total_pacientes_unicos: number
   total_facturado_clinica: number
   desglose_por_sede: Record<string, number>
 }
 
+export interface PeriodoLiquidacion {
+  desde: string
+  hasta: string
+  estado?: 'CERRADO' | 'EN_CURSO' | string
+  etiqueta_estado?: string
+  es_cierre_final?: boolean
+  cerrado_en?: string | null
+}
+
 export interface LiquidacionResponse {
-  periodo: {
-    desde: string
-    hasta: string
-  }
+  periodo: PeriodoLiquidacion
   resumen: ResumenLiquidacion
   procedimientos: ProcedimientoLiquidado[]
 }

@@ -19,7 +19,7 @@ export function HeroSection() {
             <span className="text-primary"> Pasión</span>
           </h1>
           <p className="text-lg sm:text-xl text-text-muted max-w-2xl mx-auto mb-10 leading-relaxed">
-            Odontología integral de alta complejidad con tecnología 3D, especialistas certificados y trato humano.
+            Asistencia odontológica completa en 11 especialidades clínicas, con profesionales acreditados y trato humano.
             Recupera tu salud, función y estética dental en un solo lugar.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">
@@ -33,11 +33,11 @@ export function HeroSection() {
           <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-text-muted">
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span>Primera valoración sin compromiso</span>
+              <span>Valoración y diagnóstico integral</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-primary" aria-hidden="true" />
-              <span>Financiación hasta 36 meses</span>
+              <span>Crédito hasta 48 meses y convenios</span>
             </div>
             <div className="flex items-center gap-2">
               <CheckCircle className="w-4 h-4 text-primary" aria-hidden="true" />

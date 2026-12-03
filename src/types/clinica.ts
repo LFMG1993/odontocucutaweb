@@ -7,22 +7,7 @@ export interface Servicio {
   icono: string
   caracteristicas: string[]
   beneficios: string[]
-  duracion?: string
-  precioDesde?: string
-}
-
-export interface EquipoMedico {
-  id: string
-  nombre: string
-  especialidad: string
-  foto: string
-  bio: string
-  formacion: string[]
-  experiencia: string
-  redes?: {
-    linkedin?: string
-    instagram?: string
-  }
+  modalidad?: string
 }
 
 export interface BlogPost {
@@ -41,41 +26,34 @@ export interface BlogPost {
 export interface Sede {
   id: string
   nombre: string
+  nombreCorto: string
   direccion: string
   telefono: string
   celular: string
   email: string
   horario: string
   mapaUrl: string
-  imagen: string
 }
 
-export interface Convenio {
+export interface ConvenioEmpresa {
   id: string
   nombre: string
-  logo: string
+  categoria: "empresa" | "cooperativa" | "educacion" | "salud"
+}
+
+export interface FormaPago {
+  id: string
+  titulo: string
   descripcion: string
-  url?: string
+  icono: string
 }
 
-export interface Afiliacion {
-  id: string
-  nombre: string
-  nivel: "oro" | "plata" | "bronce"
-  precioMensual: string
-  descripcion: string
-  beneficios: string[]
-  destacado?: boolean
-}
-
-export interface Testimonio {
-  id: string
-  nombre: string
-  tratamiento: string
-  texto: string
-  foto: string
-  rating: number
-  fecha: string
+export interface EstadoFinanciero {
+  periodo: string
+  estadosUrl?: string
+  dictamenUrl?: string
+  notasUrl?: string
+  revelacionesUrl?: string
 }
 
 export interface Estadistica {
