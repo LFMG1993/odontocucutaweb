@@ -85,7 +85,7 @@ export interface EnviarSolicitudParams {
   solicitante_email: string
   solicitante_telefono?: string
   sede_id?: number | ''
-  asunto: string
+  asunto?: string
   prioridad?: SolicitudPrioridad
   respuestas: Record<string, unknown>
   archivosPorCampo?: Record<string, File[]>

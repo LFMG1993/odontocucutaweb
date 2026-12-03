@@ -39,7 +39,9 @@ function buildSolicitudFormData(
   if (params.sede_id) {
     fd.append('sede_id', String(params.sede_id))
   }
-  fd.append('asunto', params.asunto.trim())
+  if (params.asunto?.trim()) {
+    fd.append('asunto', params.asunto.trim())
+  }
   fd.append('prioridad', params.prioridad ?? 'media')
 
   if (options.includeHoneypot) {

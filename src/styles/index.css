@@ -24,12 +24,24 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    touch-action: manipulation;
   }
   body {
     @apply bg-background text-text antialiased;
+    touch-action: manipulation;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading font-semibold text-text;
+  }
+}
+
+/* Evita el auto-zoom de iOS al enfocar campos menores a 16px en móvil/táctil, manteniendo libre el pellizco manual */
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl),
+  select:not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl),
+  textarea:not(.text-base):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl) {
+    font-size: 16px;
+    line-height: 1.4;
   }
 }
 

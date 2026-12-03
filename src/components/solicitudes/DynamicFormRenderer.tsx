@@ -100,7 +100,6 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
     solicitantePrefill?.telefono ?? ''
   )
   const [sedeId, setSedeId] = useState<number | ''>('')
-  const [asunto, setAsunto] = useState('')
   const [prioridad, setPrioridad] = useState<SolicitudPrioridad>('media')
   const [websiteHoneypot, setWebsiteHoneypot] = useState('')
 
@@ -216,12 +215,6 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       errors.sede_id = 'Selecciona una sede.'
     }
 
-    if (!asunto.trim()) {
-      errors.asunto = 'Ingresa el asunto de la solicitud.'
-    } else if (asunto.trim().length > 200) {
-      errors.asunto = 'El asunto no puede superar los 200 caracteres.'
-    }
-
     for (const campo of camposOrdenados) {
       const key = campo.campo_key
       const val = respuestas[key]
@@ -320,7 +313,6 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
       solicitante_email: solicitanteEmail,
       solicitante_telefono: solicitanteTelefono,
       sede_id: sedeId,
-      asunto,
       prioridad,
       respuestas: respuestasLimpias,
       archivosPorCampo,
@@ -733,26 +725,6 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
               <FieldError message={mergedErrors.sede_id} />
             </div>
           )}
-
-          <div>
-            <label htmlFor="campo-asunto" className="block text-xs font-bold text-slate-700 mb-1.5">
-              Asunto <span className="text-red-600">*</span>
-            </label>
-            <input
-              id="campo-asunto"
-              type="text"
-              maxLength={200}
-              value={asunto}
-              onChange={(e) => {
-                setAsunto(e.target.value)
-                clearError('asunto')
-              }}
-              placeholder="Resumen breve de tu solicitud"
-              aria-invalid={Boolean(mergedErrors.asunto)}
-              className={inputBaseClass(Boolean(mergedErrors.asunto))}
-            />
-            <FieldError message={mergedErrors.asunto} />
-          </div>
 
           <div>
             <span className="block text-xs font-bold text-slate-700 mb-1.5">Prioridad</span>

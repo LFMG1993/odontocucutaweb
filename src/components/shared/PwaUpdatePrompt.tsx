@@ -14,7 +14,6 @@ async function clearAllCaches(): Promise<void> {
     const keys = await window.caches.keys()
     await Promise.all(keys.map((key) => window.caches.delete(key)))
   } catch {
-    // Ignorar errores de Cache Storage en navegadores restringidos
   }
 }
 
@@ -24,7 +23,6 @@ async function unregisterAllServiceWorkers(): Promise<void> {
     const registrations = await navigator.serviceWorker.getRegistrations()
     await Promise.all(registrations.map((reg) => reg.unregister()))
   } catch {
-    // Ignorar errores al desregistrar workers
   }
 }
 
@@ -39,7 +37,6 @@ async function revalidateDocumentCache(): Promise<void> {
       signal: controller.signal,
     })
   } catch {
-    // Ignorar si hay red lenta o sin conexión
   } finally {
     window.clearTimeout(timeoutId)
   }
@@ -135,7 +132,6 @@ export const PwaUpdatePrompt: FC = () => {
         setUpdateAvailable(true)
       }
     } catch {
-      // Silencia fallos puntuales de red al comprobar actualizaciones
     }
   }, [])
 
@@ -177,7 +173,6 @@ export const PwaUpdatePrompt: FC = () => {
     }
 
     const handleControllerChange = () => {
-      // Ignorar el primer claim cuando no había controlador previo (instalación inicial o tras desregistrar)
       if (!hadController) {
         hadController = true
         return
@@ -253,7 +248,7 @@ export const PwaUpdatePrompt: FC = () => {
       closeOnEscape={false}
       hideCloseButton
       title="Nueva versión disponible"
-      description="Hay una actualización obligatoria de Odontocúcuta lista para cargar."
+      description="Hay una actualización de Odontocúcuta lista para cargar."
       icon={<RefreshCw className={`w-5 h-5 ${isUpdating ? 'animate-spin' : ''}`} aria-hidden="true" />}
       size="sm"
       footer={
@@ -272,7 +267,7 @@ export const PwaUpdatePrompt: FC = () => {
       <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-xs text-slate-600 leading-relaxed flex items-start gap-2.5">
         <Sparkles className="w-4 h-4 text-[#1D358E] shrink-0 mt-0.5" aria-hidden="true" />
         <p>
-          Presiona <strong>Actualizar ahora</strong> para limpiar la caché anterior y cargar la
+          Presiona <strong>Actualizar ahora</strong> para cargar la
           versión más reciente de la plataforma.
         </p>
       </div>
