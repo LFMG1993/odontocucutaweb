@@ -67,20 +67,22 @@ function findMatchingSucursal(
   })
 }
 
-const PRIORIDAD_OPCIONES: { value: SolicitudPrioridad; label: string; activeClass: string }[] = [
-  {
-    value: 'baja',
-    label: 'Baja',
-    activeClass: 'border-slate-500 bg-slate-100 text-slate-900',
-  },
+const PRIORIDAD_OPCIONES: {
+  value: SolicitudPrioridad
+  publicLabel: string
+  internalLabel: string
+  activeClass: string
+}[] = [
   {
     value: 'media',
-    label: 'Media',
+    publicLabel: 'Normal',
+    internalLabel: 'Media',
     activeClass: 'border-blue-600 bg-blue-50 text-blue-700',
   },
   {
     value: 'alta',
-    label: 'Alta',
+    publicLabel: 'Alta',
+    internalLabel: 'Alta',
     activeClass: 'border-red-600 bg-red-50 text-red-700',
   },
 ]
@@ -941,7 +943,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
 
           <div>
             <span className="block text-xs font-bold text-slate-700 mb-1.5">Prioridad</span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {PRIORIDAD_OPCIONES.map((opt) => {
                 const selected = prioridad === opt.value
                 return (
@@ -956,7 +958,7 @@ export const DynamicFormRenderer: React.FC<DynamicFormRendererProps> = ({
                         : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
                     }`}
                   >
-                    {opt.label}
+                    {mode === 'public' ? opt.publicLabel : opt.internalLabel}
                   </button>
                 )
               })}

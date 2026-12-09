@@ -286,9 +286,6 @@ const SolicitudPublicaContent: React.FC<SolicitudPublicaContentProps> = ({ slug 
                       <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-bold">
                         {formulario.area}
                       </span>
-                      <span className="text-[11px] text-slate-400 font-medium">
-                        Canal público web
-                      </span>
                     </div>
                     <h1 className="font-heading text-2xl sm:text-3xl font-bold text-slate-900">
                       {formulario.nombre}
