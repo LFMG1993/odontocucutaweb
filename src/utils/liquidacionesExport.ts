@@ -6,6 +6,11 @@ import {
   formatDateTime,
   formatSede,
 } from '@/utils/formatters'
+import {
+  esDeduccionLaboratorio,
+  esYaLiquidadoAnteriormente,
+  getCodigoCupsVisual,
+} from '@/utils/groupLiquidaciones'
 
 export interface LiquidacionExportParams {
   periodo: PeriodoLiquidacion
@@ -27,10 +32,12 @@ interface ResumenExport {
 }
 
 const NAVY = '#1e3a8a'
-const RED_TEXT = '#dc2626'
-const RED_BG = '#fef2f2'
+const RED_TEXT = '#b02a37'
+const RED_BG = '#fdf2f2'
+const TRASLADO_TEXT = '#7a5600'
+const TRASLADO_BG = '#fff9db'
 const INFO_TEXT = '#475569'
-const INFO_BG = '#f1f5f9'
+const INFO_BG = '#f8fafc'
 const SLATE_BORDER = '#cbd5e1'
 const CURRENCY_FORMAT = '"$"#,##0;-"$"#,##0;"$"0'
 const PERCENT_FORMAT = '0.#"%";-0.#"%";"0%"'
@@ -38,21 +45,6 @@ const PERCENT_FORMAT = '0.#"%";-0.#"%";"0%"'
 function toNumber(value: unknown): number {
   const numeric = Number(value)
   return Number.isFinite(numeric) ? numeric : 0
-}
-
-function isYaLiquidadoAnteriormente(procedimiento: ProcedimientoLiquidado): boolean {
-  return (
-    Boolean(procedimiento.ya_liquidado_anteriormente) ||
-    procedimiento.estado_liquidacion?.codigo === 'YA_LIQUIDADO_ANTERIORMENTE'
-  )
-}
-
-function isDeduccionLab(procedimiento: ProcedimientoLiquidado): boolean {
-  if (isYaLiquidadoAnteriormente(procedimiento)) return false
-  return (
-    Boolean(procedimiento.es_deduccion_laboratorio) ||
-    toNumber(procedimiento.pago_profesional) < 0
-  )
 }
 
 function buildEstadoPeriodoLabel(periodo: PeriodoLiquidacion): string | null {
@@ -94,12 +86,12 @@ function buildResumen(procedimientos: ProcedimientoLiquidado[]): ResumenExport {
     const pago = toNumber(procedimiento.pago_profesional)
     totalLiquidar += pago
 
-    if (isYaLiquidadoAnteriormente(procedimiento)) {
+    if (esYaLiquidadoAnteriormente(procedimiento)) {
       cantidadYaLiquidados += 1
       continue
     }
 
-    if (isDeduccionLab(procedimiento)) {
+    if (esDeduccionLaboratorio(procedimiento)) {
       cantidadLaboratorios += 1
       totalDeduccionesLab += Math.abs(pago)
     } else {
@@ -197,17 +189,16 @@ function abrirPdfEnVisor(blob: Blob, fileName: string, visor: Window | null): vo
  * o porcentaje de descuento aplicado si es una deducción de laboratorio.
  */
 function calcularPorcentajePagado(procedimiento: ProcedimientoLiquidado): number | null {
-  if (isYaLiquidadoAnteriormente(procedimiento)) return null
+  if (esYaLiquidadoAnteriormente(procedimiento)) return null
 
-  if (isDeduccionLab(procedimiento)) {
-    if (
-      procedimiento.pct_lab !== undefined &&
-      procedimiento.pct_lab !== null &&
-      Number.isFinite(Number(procedimiento.pct_lab))
-    ) {
-      return -Math.abs(toNumber(procedimiento.pct_lab))
+  if (esDeduccionLaboratorio(procedimiento)) {
+    const rawPct = procedimiento.pct_lab ?? procedimiento.laboratorio_detalle?.porcentaje_descuento
+    if (rawPct !== undefined && rawPct !== null && Number.isFinite(Number(rawPct))) {
+      return -Math.abs(toNumber(rawPct))
     }
-    const baseLab = toNumber(procedimiento.base_calculo) || toNumber(procedimiento.costo_lab)
+    const baseLab =
+      toNumber(procedimiento.base_calculo) ||
+      toNumber(procedimiento.costo_lab ?? procedimiento.laboratorio_detalle?.costo_laboratorio)
     if (baseLab <= 0) return null
     return -Math.abs((toNumber(procedimiento.pago_profesional) / baseLab) * 100)
   }
@@ -233,12 +224,35 @@ function formatFechaTabla(value: string | null | undefined): string {
   return `${day}/${month}/${fecha.getFullYear()}`
 }
 
-type RowStyleTone = 'normal' | 'lab' | 'info'
+type RowStyleTone = 'normal' | 'lab' | 'traslado' | 'info'
+
+function getRowTone(procedimiento: ProcedimientoLiquidado): RowStyleTone {
+  if (esYaLiquidadoAnteriormente(procedimiento)) return 'info'
+  if (esDeduccionLaboratorio(procedimiento)) return 'lab'
+  if (procedimiento.es_traslado_sede) return 'traslado'
+  return 'normal'
+}
 
 function getToneStyles(tone: RowStyleTone): { backgroundColor?: string; textColor?: string } {
   if (tone === 'lab') return { backgroundColor: RED_BG, textColor: RED_TEXT }
+  if (tone === 'traslado') return { backgroundColor: TRASLADO_BG, textColor: TRASLADO_TEXT }
   if (tone === 'info') return { backgroundColor: INFO_BG, textColor: INFO_TEXT }
   return {}
+}
+
+function buildAsociadoLabel(procedimiento: ProcedimientoLiquidado): string {
+  if (procedimiento.procedimiento_asociado_texto) {
+    return `Asociado a: ${procedimiento.procedimiento_asociado_texto}`
+  }
+  if (procedimiento.procedimiento_asociado) {
+    const asoc = procedimiento.procedimiento_asociado
+    const base = `Asociado a: ${asoc.codigo_prestacion} · ${asoc.nombre_prestacion}`
+    if (asoc.en_este_periodo === false && asoc.fecha_realizacion) {
+      return `${base} (${formatDateShort(asoc.fecha_realizacion)})`
+    }
+    return base
+  }
+  return procedimiento.nombre_tratamiento || ''
 }
 
 /* ------------------------------------------------------------------ */
@@ -320,7 +334,7 @@ const moneyTextCell = (
     align: 'right',
     alignVertical: 'center',
     fontWeight: bold ? 'bold' : undefined,
-    textColor: value < 0 ? RED_TEXT : textColor,
+    textColor: value < 0 ? RED_TEXT : tone === 'info' ? textColor : undefined,
     backgroundColor,
     borderColor: SLATE_BORDER,
     borderStyle: 'thin',
@@ -364,7 +378,7 @@ const percentCell = (porcentaje: number | null, tone: RowStyleTone = 'normal'): 
     align: 'center',
     alignVertical: 'center',
     fontWeight: tone === 'lab' || porcentaje < 0 ? 'bold' : undefined,
-    textColor: porcentaje < 0 ? RED_TEXT : textColor,
+    textColor: porcentaje < 0 ? RED_TEXT : tone === 'info' ? textColor : undefined,
     backgroundColor,
     borderColor: SLATE_BORDER,
     borderStyle: 'thin',
@@ -501,18 +515,32 @@ function buildLiquidacionSheet(
   rows.push(headers.map(headerCell))
 
   for (const procedimiento of params.procedimientos) {
-    const esYaLiquidado = isYaLiquidadoAnteriormente(procedimiento)
-    const esLab = isDeduccionLab(procedimiento)
-    const tone: RowStyleTone = esYaLiquidado ? 'info' : esLab ? 'lab' : 'normal'
+    const esYaLiquidado = esYaLiquidadoAnteriormente(procedimiento)
+    const esLab = esDeduccionLaboratorio(procedimiento)
+    const tone = getRowTone(procedimiento)
     const fecha = parseFecha(procedimiento.fecha_realizacion)
     const cupsORef =
-      procedimiento.codigo_cups ||
+      getCodigoCupsVisual(procedimiento) ||
       (esLab ? procedimiento.folio_boleta || 'LAB' : procedimiento.folio_boleta || '')
+
+    const sedeOrigen = procedimiento.sede_origen || procedimiento.nombre_sucursal_origen_dl
+    const sedeTexto = procedimiento.sede
+      ? tone === 'traslado' && sedeOrigen
+        ? `${formatSede(procedimiento.sede)} (origen: ${formatSede(sedeOrigen)})`
+        : formatSede(procedimiento.sede)
+      : '—'
+
+    const prestacionTexto = esLab
+      ? `↳ ${procedimiento.nombre_prestacion || ''}`
+      : procedimiento.nombre_prestacion || ''
+
     const detalleRef = esYaLiquidado
       ? procedimiento.estado_liquidacion?.etiqueta ||
         procedimiento.explicacion ||
         'Ya liquidado anteriormente'
-      : procedimiento.nombre_tratamiento || ''
+      : esLab
+        ? buildAsociadoLabel(procedimiento)
+        : procedimiento.nombre_tratamiento || ''
 
     rows.push([
       fecha
@@ -529,9 +557,9 @@ function buildLiquidacionSheet(
         : textCell(formatDateShort(procedimiento.fecha_realizacion), 'center', tone),
       textCell(procedimiento.paciente_nombre || (esYaLiquidado ? '—' : ''), 'left', tone),
       textCell(procedimiento.paciente_documento || '', 'center', tone),
-      textCell(procedimiento.nombre_prestacion || '', 'left', tone),
+      textCell(prestacionTexto, 'left', tone),
       textCell(cupsORef, 'center', tone),
-      textCell(procedimiento.sede ? formatSede(procedimiento.sede) : '—', 'left', tone),
+      textCell(sedeTexto, 'left', tone),
       textCell(
         procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || '',
         'left',
@@ -540,10 +568,10 @@ function buildLiquidacionSheet(
       textCell(detalleRef, 'left', tone),
       esLab || esYaLiquidado
         ? textCell('—', 'center', tone)
-        : moneyTextCell(toNumber(procedimiento.monto_pagado_procedimiento), 'normal'),
+        : moneyTextCell(toNumber(procedimiento.monto_pagado_procedimiento), tone),
       esLab || esYaLiquidado
         ? textCell('—', 'center', tone)
-        : moneyTextCell(toNumber(procedimiento.base_calculo), 'normal'),
+        : moneyTextCell(toNumber(procedimiento.base_calculo), tone),
       percentCell(calcularPorcentajePagado(procedimiento), tone),
       moneyTextCell(toNumber(procedimiento.pago_profesional), tone, esLab),
     ])
@@ -574,9 +602,9 @@ function buildLiquidacionSheet(
       { width: 15 },
       { width: 38 },
       { width: 13 },
-      { width: 14 },
+      { width: 20 },
       { width: 22 },
-      { width: 26 },
+      { width: 32 },
       { width: 15 },
       { width: 15 },
       { width: 13 },
@@ -680,10 +708,10 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     didParseCell(hookData) {
       if (hookData.section !== 'body') return
       if (hookData.column.index === 1 && resumen.totalDeduccionesLab > 0) {
-        hookData.cell.styles.textColor = [220, 38, 38]
+        hookData.cell.styles.textColor = [176, 42, 55]
       }
       if (hookData.column.index === 2 && resumen.totalLiquidar < 0) {
-        hookData.cell.styles.textColor = [220, 38, 38]
+        hookData.cell.styles.textColor = [176, 42, 55]
       }
     },
   })
@@ -714,7 +742,7 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
       'Prestación',
       'CUPS / Ref.',
       'Sede',
-      'Convenio / Estado',
+      'Convenio / Ref.',
       'Monto pagado',
       'Base cálculo',
       '% pag.',
@@ -723,22 +751,37 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
   ]
 
   const body = params.procedimientos.map((procedimiento) => {
-    const esYaLiquidado = isYaLiquidadoAnteriormente(procedimiento)
-    const esLab = isDeduccionLab(procedimiento)
+    const esYaLiquidado = esYaLiquidadoAnteriormente(procedimiento)
+    const esLab = esDeduccionLaboratorio(procedimiento)
+    const isTraslado = !esYaLiquidado && !esLab && Boolean(procedimiento.es_traslado_sede)
     const cupsORef =
-      procedimiento.codigo_cups ||
+      getCodigoCupsVisual(procedimiento) ||
       (esLab ? procedimiento.folio_boleta || 'LAB' : procedimiento.folio_boleta || '')
+
+    const sedeOrigen = procedimiento.sede_origen || procedimiento.nombre_sucursal_origen_dl
+    const sedeTexto = procedimiento.sede
+      ? isTraslado && sedeOrigen
+        ? `${formatSede(procedimiento.sede)} (orig: ${formatSede(sedeOrigen)})`
+        : formatSede(procedimiento.sede)
+      : '—'
+
+    const prestacionTexto = esLab
+      ? `↳ ${procedimiento.nombre_prestacion || ''}`
+      : procedimiento.nombre_prestacion || ''
+
     const convenioOEstado = esYaLiquidado
       ? procedimiento.estado_liquidacion?.etiqueta || 'Ya liquidado antes'
-      : procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || ''
+      : esLab
+        ? buildAsociadoLabel(procedimiento)
+        : procedimiento.convenio_tratamiento || procedimiento.paciente_convenio || ''
 
     return [
       formatFechaTabla(procedimiento.fecha_realizacion),
       procedimiento.paciente_nombre || (esYaLiquidado ? '—' : ''),
       procedimiento.paciente_documento || '',
-      procedimiento.nombre_prestacion || '',
+      prestacionTexto,
       cupsORef,
-      procedimiento.sede ? formatSede(procedimiento.sede) : '—',
+      sedeTexto,
       convenioOEstado,
       esLab || esYaLiquidado ? '—' : formatCurrency(procedimiento.monto_pagado_procedimiento),
       esLab || esYaLiquidado ? '—' : formatCurrency(procedimiento.base_calculo),
@@ -764,14 +807,14 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     alternateRowStyles: { fillColor: [248, 250, 252] },
     columnStyles: {
       0: { cellWidth: 16, halign: 'center' },
-      1: { cellWidth: 38 },
+      1: { cellWidth: 36 },
       2: { cellWidth: 21, halign: 'center' },
       // La prestación absorbe el ancho restante de la página
       4: { cellWidth: 17, halign: 'center' },
-      5: { cellWidth: 18 },
-      6: { cellWidth: 24 },
-      7: { cellWidth: 21, halign: 'right' },
-      8: { cellWidth: 21, halign: 'right' },
+      5: { cellWidth: 22 },
+      6: { cellWidth: 28 },
+      7: { cellWidth: 20, halign: 'right' },
+      8: { cellWidth: 20, halign: 'right' },
       9: { cellWidth: 14, halign: 'center' },
       10: { cellWidth: 22, halign: 'right' },
     },
@@ -780,8 +823,9 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
       const proc = params.procedimientos[hookData.row.index]
       if (!proc) return
 
-      if (isYaLiquidadoAnteriormente(proc)) {
-        hookData.cell.styles.fillColor = [241, 245, 249]
+      const tone = getRowTone(proc)
+      if (tone === 'info') {
+        hookData.cell.styles.fillColor = [248, 250, 252]
         hookData.cell.styles.textColor = [71, 85, 105]
         if (hookData.column.index === 7 || hookData.column.index === 8) {
           hookData.cell.styles.halign = 'center'
@@ -789,14 +833,23 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
         return
       }
 
-      if (!isDeduccionLab(proc)) return
+      if (tone === 'traslado') {
+        hookData.cell.styles.fillColor = [255, 249, 219]
+        if (hookData.column.index === 5) {
+          hookData.cell.styles.textColor = [122, 86, 0]
+          hookData.cell.styles.fontStyle = 'bold'
+        }
+        return
+      }
 
-      hookData.cell.styles.fillColor = [254, 242, 242]
+      if (tone !== 'lab') return
+
+      hookData.cell.styles.fillColor = [253, 242, 242]
       if (hookData.column.index === 7 || hookData.column.index === 8) {
         hookData.cell.styles.halign = 'center'
       }
       if (hookData.column.index === 9 || hookData.column.index === 10) {
-        hookData.cell.styles.textColor = [220, 38, 38]
+        hookData.cell.styles.textColor = [176, 42, 55]
         hookData.cell.styles.fontStyle = 'bold'
       }
     },
@@ -817,7 +870,7 @@ async function generarPdfBlob(params: LiquidacionExportParams): Promise<Blob> {
     ],
     footStyles: {
       fillColor: [226, 232, 240],
-      textColor: resumen.totalLiquidar < 0 ? [220, 38, 38] : [15, 23, 42],
+      textColor: resumen.totalLiquidar < 0 ? [176, 42, 55] : [15, 23, 42],
       fontStyle: 'bold',
       fontSize: 7,
       halign: 'right',

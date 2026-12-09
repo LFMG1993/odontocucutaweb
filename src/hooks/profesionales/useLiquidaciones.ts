@@ -1,27 +1,20 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { doctorService } from '@/services/profesionales/doctorService'
+import {
+  agruparLiquidaciones,
+  esDeduccionLaboratorio,
+  esYaLiquidadoAnteriormente,
+  type GrupoProcedimientoClinico,
+} from '@/utils/groupLiquidaciones'
 import type {
   LiquidacionResponse,
   LiquidacionFiltros,
   ProcedimientoLiquidado,
 } from '@/types/profesionales'
 
+export { esYaLiquidadoAnteriormente, esDeduccionLaboratorio }
+
 export type TipoRegistroLiquidacion = 'todos' | 'clinicos' | 'laboratorios' | 'anteriores'
-
-export function esYaLiquidadoAnteriormente(procedimiento: ProcedimientoLiquidado): boolean {
-  return (
-    Boolean(procedimiento.ya_liquidado_anteriormente) ||
-    procedimiento.estado_liquidacion?.codigo === 'YA_LIQUIDADO_ANTERIORMENTE'
-  )
-}
-
-export function esDeduccionLaboratorio(procedimiento: ProcedimientoLiquidado): boolean {
-  if (esYaLiquidadoAnteriormente(procedimiento)) return false
-  return (
-    Boolean(procedimiento.es_deduccion_laboratorio) ||
-    Number(procedimiento.pago_profesional) < 0
-  )
-}
 
 // Utilidad para obtener el primer y último día del mes en formato YYYY-MM-DD
 export function getDefaultPeriodo(): { desde: string; hasta: string } {
@@ -33,6 +26,42 @@ export function getDefaultPeriodo(): { desde: string; hasta: string } {
     desde: `${year}-${month}-01`,
     hasta: `${year}-${month}-${String(lastDay).padStart(2, '0')}`,
   }
+}
+
+function matchesSearchTerm(proc: ProcedimientoLiquidado, term: string): boolean {
+  if (!term) return true
+  const inFields =
+    (proc.paciente_nombre || '').toLowerCase().includes(term) ||
+    (proc.paciente_documento || '').toLowerCase().includes(term) ||
+    (proc.nombre_prestacion || '').toLowerCase().includes(term) ||
+    (proc.codigo_cups_visual || '').toLowerCase().includes(term) ||
+    (proc.codigo_cups || '').toLowerCase().includes(term) ||
+    (proc.folio_boleta || '').toLowerCase().includes(term) ||
+    (proc.boletas_asociadas || '').toLowerCase().includes(term) ||
+    (proc.nombre_tratamiento || '').toLowerCase().includes(term) ||
+    (proc.sede_origen || '').toLowerCase().includes(term) ||
+    (proc.procedimiento_asociado_texto || '').toLowerCase().includes(term) ||
+    (proc.laboratorio_detalle?.laboratorio || '').toLowerCase().includes(term) ||
+    (proc.estado_liquidacion?.etiqueta || '').toLowerCase().includes(term)
+
+  if (inFields) return true
+
+  const labItems = proc.laboratorios_asociados?.items
+  if (labItems && labItems.length > 0) {
+    return labItems.some(
+      (item) =>
+        (item.nombre_lab || '').toLowerCase().includes(term) ||
+        (item.codigo_lab || '').toLowerCase().includes(term) ||
+        (item.laboratorio || '').toLowerCase().includes(term)
+    )
+  }
+
+  return false
+}
+
+function matchesSede(proc: ProcedimientoLiquidado, selectedSede: string): boolean {
+  if (selectedSede === 'todas') return true
+  return proc.sede === selectedSede
 }
 
 export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
@@ -99,63 +128,86 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     void load()
   }, [filtros])
 
-  // Filtrado por sede y búsqueda (antes del filtro por tipo, para mostrar conteos reales en los chips)
-  const procedsSedeYBusqueda = useMemo<ProcedimientoLiquidado[]>(() => {
-    const lista = data?.procedimientos
-    if (!lista) return []
+  // Reagrupar manteniendo el orden original del backend (sin reordenar por fecha)
+  const agrupadas = useMemo(
+    () => agruparLiquidaciones(data?.procedimientos ?? []),
+    [data]
+  )
 
-    const term = searchTerm.trim().toLowerCase()
+  const normalizedTerm = searchTerm.trim().toLowerCase()
 
-    return lista.filter((proc) => {
-      if (selectedSede !== 'todas' && proc.sede !== selectedSede) {
-        return false
-      }
+  // Grupos clínicos filtrados por sede y búsqueda (si coincide el padre o cualquiera de sus deducciones)
+  const gruposFiltrados = useMemo<GrupoProcedimientoClinico[]>(() => {
+    return agrupadas.gruposPrincipales.filter((grupo) => {
+      const sedeOk =
+        matchesSede(grupo.procedimiento, selectedSede) ||
+        grupo.deducciones.some((ded) => matchesSede(ded, selectedSede))
+      if (!sedeOk) return false
 
-      if (!term) return true
+      if (!normalizedTerm) return true
       return (
-        (proc.paciente_nombre || '').toLowerCase().includes(term) ||
-        (proc.paciente_documento || '').toLowerCase().includes(term) ||
-        (proc.nombre_prestacion || '').toLowerCase().includes(term) ||
-        (proc.codigo_cups || '').toLowerCase().includes(term) ||
-        (proc.folio_boleta || '').toLowerCase().includes(term) ||
-        (proc.nombre_tratamiento || '').toLowerCase().includes(term) ||
-        (proc.estado_liquidacion?.etiqueta || '').toLowerCase().includes(term)
+        matchesSearchTerm(grupo.procedimiento, normalizedTerm) ||
+        grupo.deducciones.some((ded) => matchesSearchTerm(ded, normalizedTerm))
       )
     })
-  }, [data, selectedSede, searchTerm])
+  }, [agrupadas.gruposPrincipales, selectedSede, normalizedTerm])
+
+  const deduccionesAnterioresFiltradas = useMemo<ProcedimientoLiquidado[]>(() => {
+    return agrupadas.deduccionesDePeriodosAnteriores.filter(
+      (proc) => matchesSede(proc, selectedSede) && matchesSearchTerm(proc, normalizedTerm)
+    )
+  }, [agrupadas.deduccionesDePeriodosAnteriores, selectedSede, normalizedTerm])
+
+  const yaLiquidadosFiltrados = useMemo<ProcedimientoLiquidado[]>(() => {
+    return agrupadas.yaLiquidadosAnteriormente.filter(
+      (proc) => matchesSede(proc, selectedSede) && matchesSearchTerm(proc, normalizedTerm)
+    )
+  }, [agrupadas.yaLiquidadosAnteriormente, selectedSede, normalizedTerm])
+
+  // Todas las deducciones de laboratorio que pasan sede y búsqueda (en orden del backend)
+  const todasDeduccionesFiltradas = useMemo<ProcedimientoLiquidado[]>(() => {
+    const lista = data?.procedimientos ?? []
+    return lista.filter(
+      (proc) =>
+        esDeduccionLaboratorio(proc) &&
+        matchesSede(proc, selectedSede) &&
+        matchesSearchTerm(proc, normalizedTerm)
+    )
+  }, [data, selectedSede, normalizedTerm])
 
   // Conteos disponibles por tipo según sede y búsqueda actual
   const conteosPorTipo = useMemo(() => {
-    let clinicos = 0
-    let laboratorios = 0
-    let anteriores = 0
-    for (const proc of procedsSedeYBusqueda) {
-      if (esYaLiquidadoAnteriormente(proc)) {
-        anteriores += 1
-      } else if (esDeduccionLaboratorio(proc)) {
-        laboratorios += 1
-      } else {
-        clinicos += 1
-      }
-    }
     return {
-      todos: procedsSedeYBusqueda.length,
-      clinicos,
-      laboratorios,
-      anteriores,
+      todos: gruposFiltrados.length + deduccionesAnterioresFiltradas.length,
+      clinicos: gruposFiltrados.length,
+      laboratorios: todasDeduccionesFiltradas.length,
+      anteriores: yaLiquidadosFiltrados.length,
     }
-  }, [procedsSedeYBusqueda])
+  }, [
+    gruposFiltrados.length,
+    deduccionesAnterioresFiltradas.length,
+    todasDeduccionesFiltradas.length,
+    yaLiquidadosFiltrados.length,
+  ])
 
-  // Filtrado reactivo final (sede + búsqueda + tipoRegistro)
+  // Lista plana filtrada para exportación y cálculo consistente de totales (sin doble conteo)
   const filteredProcedimientos = useMemo<ProcedimientoLiquidado[]>(() => {
-    if (tipoRegistro === 'todos') return procedsSedeYBusqueda
+    if (tipoRegistro === 'anteriores') return yaLiquidadosFiltrados
+    if (tipoRegistro === 'laboratorios') return todasDeduccionesFiltradas
+    if (tipoRegistro === 'clinicos') return gruposFiltrados.map((g) => g.procedimiento)
 
-    return procedsSedeYBusqueda.filter((proc) => {
-      if (tipoRegistro === 'anteriores') return esYaLiquidadoAnteriormente(proc)
-      if (tipoRegistro === 'laboratorios') return esDeduccionLaboratorio(proc)
-      return !esYaLiquidadoAnteriormente(proc) && !esDeduccionLaboratorio(proc)
-    })
-  }, [procedsSedeYBusqueda, tipoRegistro])
+    return [
+      ...gruposFiltrados.flatMap((g) => [g.procedimiento, ...g.deducciones]),
+      ...deduccionesAnterioresFiltradas,
+      ...yaLiquidadosFiltrados,
+    ]
+  }, [
+    tipoRegistro,
+    gruposFiltrados,
+    deduccionesAnterioresFiltradas,
+    todasDeduccionesFiltradas,
+    yaLiquidadosFiltrados,
+  ])
 
   // Métricas calculadas sobre filteredProcedimientos separando clínicos, laboratorios e informativos
   const metricasFiltradas = useMemo(() => {
@@ -238,6 +290,10 @@ export function useLiquidaciones(initialFiltros?: LiquidacionFiltros) {
     tipoRegistro,
     setTipoRegistro,
     conteosPorTipo,
+    gruposFiltrados,
+    deduccionesAnterioresFiltradas,
+    yaLiquidadosFiltrados,
+    todasDeduccionesFiltradas,
     filteredProcedimientos,
     sedesDisponibles,
     totalActivosPeriodo,

@@ -27,6 +27,56 @@ export interface DoctorProfile {
   must_change_password: number | boolean
 }
 
+export type RolTrabajoLaboratorio = 'PRINCIPAL' | 'COMPONENTE' | 'OPCIONAL'
+
+export type CodigoEstadoLiquidacion =
+  | 'LIQUIDADO'
+  | 'DEDUCCION_LABORATORIO'
+  | 'YA_LIQUIDADO_ANTERIORMENTE'
+
+export interface ItemLaboratorioAsociado {
+  id_detalle_lab_dl: number
+  codigo_lab: string
+  nombre_lab: string
+  laboratorio: string
+  rol: RolTrabajoLaboratorio
+  pieza: string | null
+  costo_laboratorio: number
+  porcentaje_descuento: number
+  descuento_profesional: number
+  fecha_finalizacion: string
+  aplicado_en_este_periodo: boolean
+}
+
+export interface LaboratoriosAsociados {
+  paquete_id: string
+  cantidad_trabajos: number
+  total_costo_laboratorio: number
+  total_descuento_laboratorio: number
+  pago_neto_procedimiento: number
+  items: ItemLaboratorioAsociado[]
+}
+
+export interface ProcedimientoAsociadoLab {
+  paquete_id: string | null
+  id_detalle_clinico_dl: number
+  id_tratamiento_dl: number
+  codigo_prestacion: string
+  nombre_prestacion: string
+  pieza: string | null
+  fecha_realizacion: string | null
+  en_este_periodo: boolean
+}
+
+export interface DetalleLaboratorioItem {
+  rol: RolTrabajoLaboratorio
+  laboratorio: string
+  costo_laboratorio: number
+  porcentaje_descuento: number
+  metodo_emparejamiento: string
+  estado_paquete: string
+}
+
 export interface PagoPrevioLiquidacion {
   periodo: string
   periodo_label: string
@@ -36,7 +86,7 @@ export interface PagoPrevioLiquidacion {
 }
 
 export interface EstadoLiquidacionItem {
-  codigo: 'LIQUIDADO' | 'YA_LIQUIDADO_ANTERIORMENTE' | string
+  codigo: CodigoEstadoLiquidacion | (string & {})
   etiqueta: string
   es_informativo: boolean
   mensaje_profesional: string | null
@@ -45,32 +95,57 @@ export interface EstadoLiquidacionItem {
 
 export interface ProcedimientoLiquidado {
   id_detalle_dl: number
+  id_tratamiento_dl?: number | null
   fecha_realizacion: string
+  id_prestacion?: number | null
   id_prestacion_dl?: number
   nombre_prestacion: string
+  procedimiento?: string
   codigo_cups?: string
+  codigo_cups_raw?: string
+  codigo_cups_visual?: string
   sede?: string
-  id_sucursal_dl?: number
+  id_sucursal_dl?: number | null
+  es_traslado_sede?: boolean
+  sede_origen?: string | null
+  nombre_sucursal_origen_dl?: string | null
+  sede_fuente_resolucion?:
+    | 'DENTALINK'
+    | 'CITA_ATENDIDO'
+    | 'PAGO_BOLETA'
+    | 'SUCURSAL_ORIGINAL'
+    | (string & {})
+  id_cita_atencion_dl?: number | null
   convenio_tratamiento?: string
   paciente_nombre?: string
   paciente_documento?: string
   paciente_convenio?: string
   nombre_tratamiento?: string
+  pieza_tratada?: string | null
+  numero_pieza?: string | null
   monto_pagado_procedimiento?: number
+  valor_procedimiento?: number
   tarifa_base_clinica?: number
+  tarifa_base_aplicada?: number
   pago_profesional: number
   explicacion?: string
   porcentaje_pagado_paciente?: number
   base_calculo?: number
   folio_boleta?: string
+  boletas_asociadas?: string | null
   fecha_boleta?: string
   clasificacion_factura?: string
   garantia?: number
   es_deduccion_laboratorio?: boolean
   id_trabajo_lab?: number
+  paquete_id?: string | null
   costo_lab?: number
   pct_lab?: number
   deduccion_lab?: number
+  laboratorios_asociados?: LaboratoriosAsociados | null
+  procedimiento_asociado?: ProcedimientoAsociadoLab | null
+  procedimiento_asociado_texto?: string
+  laboratorio_detalle?: DetalleLaboratorioItem | null
   ya_liquidado_anteriormente?: boolean
   estado_liquidacion?: EstadoLiquidacionItem | null
 }
@@ -81,6 +156,7 @@ export interface ResumenLiquidacion {
   total_deducciones_laboratorio?: number
   total_procedimientos: number
   total_ya_liquidados_periodo_anterior?: number
+  total_paquetes_laboratorio?: number
   total_pacientes_unicos: number
   total_facturado_clinica: number
   desglose_por_sede: Record<string, number>

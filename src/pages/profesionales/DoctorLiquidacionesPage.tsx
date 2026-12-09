@@ -13,8 +13,6 @@ import {
 } from 'lucide-react'
 import { createColumnHelper, useTable } from '@tanstack/react-table'
 import {
-  esDeduccionLaboratorio,
-  esYaLiquidadoAnteriormente,
   useLiquidaciones,
   type TipoRegistroLiquidacion,
 } from '@/hooks/profesionales/useLiquidaciones'
@@ -32,34 +30,50 @@ import {
   OPCIONES_POR_PAGINA,
   TAMANO_PAGINA_INICIAL,
 } from '@/utils/tablaPaginada'
+import {
+  getCodigoCupsVisual,
+  type GrupoProcedimientoClinico,
+} from '@/utils/groupLiquidaciones'
 import type { LiquidacionFiltros, ProcedimientoLiquidado } from '@/types/profesionales'
 import { exportLiquidacionesExcel, exportLiquidacionesPdf } from '@/utils/liquidacionesExport'
 
 type FormatoExport = 'excel' | 'pdf'
 
-// TanStack Table es headless: solo aporta el paginado, las tarjetas conservan su diseño.
-const columnHelper = createColumnHelper<typeof featuresTablaPaginada, ProcedimientoLiquidado>()
+type FilaLiquidacionPaginada =
+  | { kind: 'grupo'; key: string; procedimiento: ProcedimientoLiquidado; grupo: GrupoProcedimientoClinico }
+  | { kind: 'item'; key: string; procedimiento: ProcedimientoLiquidado }
+
+const columnHelper = createColumnHelper<typeof featuresTablaPaginada, FilaLiquidacionPaginada>()
 
 const columns = columnHelper.columns([
-  columnHelper.accessor('fecha_realizacion', { header: 'Fecha' }),
-  columnHelper.accessor((row) => row.paciente_nombre ?? '', {
+  columnHelper.accessor((row) => row.procedimiento.fecha_realizacion, {
+    id: 'fecha_realizacion',
+    header: 'Fecha',
+  }),
+  columnHelper.accessor((row) => row.procedimiento.paciente_nombre ?? '', {
     id: 'paciente_nombre',
     header: 'Paciente',
   }),
-  columnHelper.accessor((row) => row.paciente_documento ?? '', {
+  columnHelper.accessor((row) => row.procedimiento.paciente_documento ?? '', {
     id: 'paciente_documento',
     header: 'Documento',
   }),
-  columnHelper.accessor('nombre_prestacion', { header: 'Prestación' }),
-  columnHelper.accessor((row) => row.codigo_cups ?? '', {
+  columnHelper.accessor((row) => row.procedimiento.nombre_prestacion, {
+    id: 'nombre_prestacion',
+    header: 'Prestación',
+  }),
+  columnHelper.accessor((row) => getCodigoCupsVisual(row.procedimiento), {
     id: 'codigo_cups',
     header: 'CUPS',
   }),
-  columnHelper.accessor((row) => row.sede ?? '', {
+  columnHelper.accessor((row) => row.procedimiento.sede ?? '', {
     id: 'sede',
     header: 'Sede',
   }),
-  columnHelper.accessor('pago_profesional', { header: 'Pago' }),
+  columnHelper.accessor((row) => row.procedimiento.pago_profesional, {
+    id: 'pago_profesional',
+    header: 'Pago',
+  }),
 ])
 
 function formatSignedCurrency(amount: number): string {
@@ -83,6 +97,10 @@ export const DoctorLiquidacionesPage: React.FC = () => {
     tipoRegistro,
     setTipoRegistro,
     conteosPorTipo,
+    gruposFiltrados,
+    deduccionesAnterioresFiltradas,
+    yaLiquidadosFiltrados,
+    todasDeduccionesFiltradas,
     filteredProcedimientos,
     sedesDisponibles,
     totalActivosPeriodo,
@@ -99,26 +117,52 @@ export const DoctorLiquidacionesPage: React.FC = () => {
   const [exportando, setExportando] = useState<FormatoExport | null>(null)
   const [exportError, setExportError] = useState<string | null>(null)
 
+  const filasPaginables = useMemo<FilaLiquidacionPaginada[]>(() => {
+    if (tipoRegistro === 'laboratorios') {
+      return todasDeduccionesFiltradas.map((item, idx) => ({
+        kind: 'item',
+        key: `lab-${item.id_trabajo_lab ?? item.id_detalle_dl}-${idx}`,
+        procedimiento: item,
+      }))
+    }
+    if (tipoRegistro === 'anteriores') {
+      return yaLiquidadosFiltrados.map((item, idx) => ({
+        kind: 'item',
+        key: `prev-${item.id_detalle_dl}-${idx}`,
+        procedimiento: item,
+      }))
+    }
+    return gruposFiltrados.map((grupo, idx) => ({
+      kind: 'grupo',
+      key: `grupo-${grupo.procedimiento.id_detalle_dl}-${idx}`,
+      procedimiento: grupo.procedimiento,
+      grupo,
+    }))
+  }, [tipoRegistro, gruposFiltrados, todasDeduccionesFiltradas, yaLiquidadosFiltrados])
+
   const table = useTable({
     features: featuresTablaPaginada,
     columns,
-    data: filteredProcedimientos,
+    data: filasPaginables,
     initialState: { pagination: { pageIndex: 0, pageSize: TAMANO_PAGINA_INICIAL } },
   })
 
   const { pageIndex, pageSize } = table.state.pagination
   const filas = table.getRowModel().rows
-  const total = filteredProcedimientos.length
+  const totalPrincipal = filasPaginables.length
   const paginas = Math.max(1, table.getPageCount())
   const inicio = filas.length === 0 ? 0 : pageIndex * pageSize + 1
   const fin = pageIndex * pageSize + filas.length
+
+  const mostrarDeduccionesAnteriores =
+    tipoRegistro === 'todos' && deduccionesAnterioresFiltradas.length > 0
+  const hayResultadosVisibles = totalPrincipal > 0 || mostrarDeduccionesAnteriores
 
   const profesional = useMemo(() => {
     if (profile) return `${profile.nombre} ${profile.apellidos}`.trim()
     return user?.nombre_profesional?.trim() || ''
   }, [profile, user])
 
-  // Al cambiar los datos volvemos a la primera página para no quedar en un índice inválido
   const cambiarPeriodo = (nuevos: LiquidacionFiltros) => {
     table.resetPageIndex()
     setFiltros(nuevos)
@@ -244,7 +288,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
           {/* Estado oficial de cierre del periodo */}
           <PeriodoEstadoBadge periodo={data.periodo} />
 
-          {/* Resumen del filtro actual */}
+          {/* Resumen general del filtro actual */}
           <div className="grid grid-cols-2 gap-2.5">
             <div className="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs">
               <p className="text-[10px] uppercase font-bold tracking-wider text-slate-400">
@@ -294,7 +338,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleExport('excel')}
-                  disabled={exportando !== null || total === 0}
+                  disabled={exportando !== null || filteredProcedimientos.length === 0}
                   title="Descargar Excel (.xlsx)"
                   className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-emerald-700 text-[11px] font-bold flex items-center gap-1.5 hover:bg-emerald-50 hover:border-emerald-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -309,7 +353,7 @@ export const DoctorLiquidacionesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleExport('pdf')}
-                  disabled={exportando !== null || total === 0}
+                  disabled={exportando !== null || filteredProcedimientos.length === 0}
                   title="Ver PDF (puedes descargarlo desde el visor)"
                   className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 text-red-600 text-[11px] font-bold flex items-center gap-1.5 hover:bg-red-50 hover:border-red-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
@@ -445,89 +489,122 @@ export const DoctorLiquidacionesPage: React.FC = () => {
           )}
 
           {/* Listado de Procedimientos y Deducciones */}
-          {total > 0 ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2 min-w-0">
-                  {tipoRegistro === 'laboratorios' ? (
-                    <FlaskConical className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
-                  ) : tipoRegistro === 'anteriores' ? (
-                    <Info className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+          {hayResultadosVisibles ? (
+            <div className="space-y-4">
+              {totalPrincipal > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xs font-black uppercase tracking-wider text-slate-500 flex items-center gap-2 min-w-0">
+                      {tipoRegistro === 'laboratorios' ? (
+                        <FlaskConical className="w-4 h-4 text-red-600 shrink-0" aria-hidden="true" />
+                      ) : tipoRegistro === 'anteriores' ? (
+                        <Info className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ClipboardList className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                      )}
+                      <span className="truncate">
+                        {tipoRegistro === 'laboratorios'
+                          ? 'Deducciones de laboratorio'
+                          : tipoRegistro === 'anteriores'
+                            ? 'Ya liquidados en meses anteriores'
+                            : 'Procedimientos'}
+                      </span>
+                      <span
+                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
+                          tipoRegistro === 'laboratorios'
+                            ? 'bg-red-50 text-red-700 border-red-200'
+                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                        }`}
+                      >
+                        {totalPrincipal}
+                      </span>
+                    </h2>
+
+                    <label className="flex items-center gap-1 shrink-0">
+                      <span className="sr-only">Registros por página</span>
+                      <select
+                        value={pageSize}
+                        onChange={(e) => table.setPageSize(Number(e.target.value))}
+                        className="text-[10px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        {OPCIONES_POR_PAGINA.map((opcion) => (
+                          <option key={opcion} value={opcion}>
+                            {opcion} / pág.
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+
+                  {paginas > 1 && (
+                    <PaginationBar
+                      pagina={pageIndex + 1}
+                      paginas={paginas}
+                      inicio={inicio}
+                      fin={fin}
+                      total={totalPrincipal}
+                      puedeAnterior={table.getCanPreviousPage()}
+                      puedeSiguiente={table.getCanNextPage()}
+                      onAnterior={() => table.previousPage()}
+                      onSiguiente={() => table.nextPage()}
+                    />
                   )}
-                  <span className="truncate">
-                    {tipoRegistro === 'laboratorios'
-                      ? 'Deducciones de laboratorio'
-                      : tipoRegistro === 'anteriores'
-                        ? 'Ya liquidados en meses anteriores'
-                        : 'Procedimientos'}
-                  </span>
-                  <span
-                    className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${
-                      tipoRegistro === 'laboratorios'
-                        ? 'bg-red-50 text-red-700 border-red-200'
-                        : 'bg-blue-50 text-blue-700 border-blue-200'
-                    }`}
-                  >
-                    {total}
-                  </span>
-                </h2>
 
-                <label className="flex items-center gap-1 shrink-0">
-                  <span className="sr-only">Registros por página</span>
-                  <select
-                    value={pageSize}
-                    onChange={(e) => table.setPageSize(Number(e.target.value))}
-                    className="text-[10px] font-bold rounded-lg border border-slate-200 bg-white text-slate-600 px-1.5 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {OPCIONES_POR_PAGINA.map((opcion) => (
-                      <option key={opcion} value={opcion}>
-                        {opcion} / pág.
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
+                  <div className="space-y-2.5">
+                    {filas.map((fila) => {
+                      const row = fila.original
+                      if (row.kind === 'grupo') {
+                        return (
+                          <ProcedimientoCard
+                            key={row.key}
+                            procedimiento={row.grupo.procedimiento}
+                            deducciones={row.grupo.deducciones}
+                          />
+                        )
+                      }
+                      return <ProcedimientoCard key={row.key} procedimiento={row.procedimiento} />
+                    })}
+                  </div>
 
-              {paginas > 1 && (
-                <PaginationBar
-                  pagina={pageIndex + 1}
-                  paginas={paginas}
-                  inicio={inicio}
-                  fin={fin}
-                  total={total}
-                  puedeAnterior={table.getCanPreviousPage()}
-                  puedeSiguiente={table.getCanNextPage()}
-                  onAnterior={() => table.previousPage()}
-                  onSiguiente={() => table.nextPage()}
-                />
+                  {paginas > 1 && (
+                    <PaginationBar
+                      pagina={pageIndex + 1}
+                      paginas={paginas}
+                      inicio={inicio}
+                      fin={fin}
+                      total={totalPrincipal}
+                      puedeAnterior={table.getCanPreviousPage()}
+                      puedeSiguiente={table.getCanNextPage()}
+                      onAnterior={() => table.previousPage()}
+                      onSiguiente={() => table.nextPage()}
+                    />
+                  )}
+                </div>
               )}
 
-              <div className="space-y-2.5">
-                {filas.map((fila) => {
-                  const item = fila.original
-                  const itemKey = esDeduccionLaboratorio(item)
-                    ? `lab-${item.id_trabajo_lab ?? item.folio_boleta ?? fila.id}`
-                    : esYaLiquidadoAnteriormente(item)
-                      ? `prev-${item.id_detalle_dl}-${fila.id}`
-                      : `proc-${item.id_detalle_dl}-${fila.id}`
-                  return <ProcedimientoCard key={itemKey} procedimiento={item} />
-                })}
-              </div>
+              {mostrarDeduccionesAnteriores && (
+                <div className="space-y-2.5 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-xs font-black uppercase tracking-wider text-[#B02A37] flex items-center gap-2 min-w-0">
+                      <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">
+                        Descuentos de laboratorio de periodos anteriores
+                      </span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border bg-red-50 text-[#B02A37] border-red-200 shrink-0">
+                        {deduccionesAnterioresFiltradas.length}
+                      </span>
+                    </h2>
+                  </div>
 
-              {paginas > 1 && (
-                <PaginationBar
-                  pagina={pageIndex + 1}
-                  paginas={paginas}
-                  inicio={inicio}
-                  fin={fin}
-                  total={total}
-                  puedeAnterior={table.getCanPreviousPage()}
-                  puedeSiguiente={table.getCanNextPage()}
-                  onAnterior={() => table.previousPage()}
-                  onSiguiente={() => table.nextPage()}
-                />
+                  <div className="space-y-2.5">
+                    {deduccionesAnterioresFiltradas.map((item, idx) => (
+                      <ProcedimientoCard
+                        key={`prev-lab-${item.id_trabajo_lab ?? item.id_detalle_dl}-${idx}`}
+                        procedimiento={item}
+                      />
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
           ) : (
